@@ -1,6 +1,6 @@
 # Sva
 
-A personal board for three areas — Shareerik, Adhyaatmik, Maansik — with a
+A personal board for three areas — Shareerik, Adhyaatmik, Bauddhik — with a
 breathing dot built in. Plain files, no build step. You sign in, and your data
 follows you to every device.
 
@@ -68,7 +68,7 @@ Open `https://palaksharma009.github.io/sva/` and sign in. (Double-clicking
   together: how much of what was on the calendar you ticked off, over the 7 days
   up to each date, today included. Miss a day and the line drops; keep going and
   it climbs back. A task with no date counts on the day you tick it.
-- **Shareerik / Adhyaatmik / Maansik** — where you set things up:
+- **Shareerik / Adhyaatmik / Bauddhik** — where you set things up:
   long-term goal → short-term goals → tasks. Tap the title of a long-term or
   short-term goal (or the arrow beside it) to fold it shut or open it again.
   To move a long-term goal to another area, drag it onto that area's name in

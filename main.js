@@ -30,12 +30,12 @@
   const CATS = [
     { id: 'shareerik', name: 'Shareerik' },
     { id: 'adhyaatmik', name: 'Adhyaatmik' },
-    { id: 'maansik', name: 'Maansik' },
+    { id: 'bauddhik', name: 'Bauddhik' },
   ];
 
   /* The areas used to be called this. Goals saved under the old names are moved
      to the new ones wherever data is read: this device, the account, a backup. */
-  const OLD_CATS = { physical: 'shareerik', spiritual: 'adhyaatmik', intellectual: 'maansik' };
+  const OLD_CATS = { physical: 'shareerik', spiritual: 'adhyaatmik', intellectual: 'bauddhik' };
   const hasOldCats = goals => goals.some(g => g && Object.prototype.hasOwnProperty.call(OLD_CATS, g.category));
   function catId(c) {
     if (Object.prototype.hasOwnProperty.call(OLD_CATS, c)) return OLD_CATS[c];
@@ -413,7 +413,7 @@
   }
 
   /* --- move things by dragging ------------------------------------------------------
-     A long-term goal: drag it onto Shareerik / Adhyaatmik / Maansik in the top bar.
+     A long-term goal: drag it onto Shareerik / Adhyaatmik / Bauddhik in the top bar.
      A short-term goal: drag it onto another long-term goal on the same page.
      (Touch screens, or a goal in another area: the same moves are the "Area" and
      "Inside" choices in the Edit form.) */

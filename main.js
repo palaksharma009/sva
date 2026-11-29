@@ -33,6 +33,26 @@
     { id: 'bauddhik', name: 'Bauddhik' },
   ];
 
+  const cleanAreaNames = names => {
+    const defaults = { shareerik: 'Shareerik', adhyaatmik: 'Adhyaatmik', bauddhik: 'Bauddhik' };
+    const cleanName = (value, fallback) => typeof value === 'string' && value.trim() ? value.trim().slice(0, 40) : fallback;
+    const source = names && typeof names === 'object' ? names : {};
+    return {
+      shareerik: cleanName(source.shareerik, defaults.shareerik),
+      adhyaatmik: cleanName(source.adhyaatmik, defaults.adhyaatmik),
+      bauddhik: cleanName(source.bauddhik, defaults.bauddhik),
+    };
+  };
+
+  function applyAreaNames(names) {
+    const clean = cleanAreaNames(names);
+    for (const c of CATS) c.name = clean[c.id];
+    for (const a of document.querySelectorAll('#nav a[data-route]')) {
+      const c = CATS.find(x => x.id === a.dataset.route);
+      if (c) a.textContent = c.name;
+    }
+  }
+
   /* The areas used to be called this. Goals saved under the old names are moved
      to the new ones wherever data is read: this device, the account, a backup. */
   const OLD_CATS = { physical: 'shareerik', spiritual: 'adhyaatmik', intellectual: 'bauddhik' };
@@ -79,6 +99,7 @@
         return {
           goals: s.goals, done: s.done || {}, fired: s.fired || {},
           sankalpas: cleanSankalpas(s.sankalpas), yarn: cleanYarn(s.yarn),
+          areas: cleanAreaNames(s.areas),
           updated: renamed ? Date.now() : s.updated || 0, owner: s.owner || null, dirty: renamed || !!s.dirty,
         };
       }
@@ -87,8 +108,10 @@
   }
 
   function blank() {
-    return { goals: [], done: {}, fired: {}, sankalpas: [], yarn: { total: 1000, offset: 0, lotus: '', petals: '' }, updated: 0, owner: null, dirty: false };
+    return { goals: [], done: {}, fired: {}, sankalpas: [], yarn: { total: 1000, offset: 0, lotus: '', petals: '' }, areas: cleanAreaNames(), updated: 0, owner: null, dirty: false };
   }
+
+  applyAreaNames(state.areas);
 
   /* Write to this device only. */
   function persist() {
@@ -894,7 +917,7 @@
       state.goals = state.goals.filter(g => g !== gctx.goal);
     } else {
       const n = gctx.short.tasks.length;
-      if (!confirm('Delete "' + gctx.short.title + '"' + (n ? ' and its ' + n + (n === 1 ? ' task?' : ' tasks?') : '?'))) return;
+      if (!confirm('Delete "' + gctx.short.title + '"' + (n ? ' and its ' + n + (n === 1 ? ' task?' : ' tasks') : '?'))) return;
       forget(gctx.short.tasks.map(t => t.id));
       gctx.goal.shorts = gctx.goal.shorts.filter(s => s !== gctx.short);
     }
@@ -1275,7 +1298,7 @@
   /* --- backup: move your data between devices -------------------------------------- */
 
   function exportData() {
-    const data = { app: 'sva', version: 1, saved: new Date().toISOString(), goals: state.goals, done: state.done, sankalpas: state.sankalpas, yarn: state.yarn };
+    const data = { app: 'sva', version: 1, saved: new Date().toISOString(), goals: state.goals, done: state.done, sankalpas: state.sankalpas, yarn: state.yarn, areas: state.areas };
     const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
     const a = h('a', { href: url, download: 'sva-backup-' + Schedule.today() + '.json' });
     document.body.append(a);
@@ -1327,7 +1350,15 @@
     }
     if ((state.goals.length || state.sankalpas.length) && !confirm('Replace everything in Sva with the backup?')) return;
     const goals = cleanGoals(data.goals);
-    state = Object.assign(blank(), { goals, done: cleanDone(data.done), sankalpas: cleanSankalpas(data.sankalpas), yarn: cleanYarn(data.yarn), owner: state.owner });
+    state = Object.assign(blank(), {
+      goals,
+      done: cleanDone(data.done),
+      sankalpas: cleanSankalpas(data.sankalpas),
+      yarn: cleanYarn(data.yarn),
+      areas: cleanAreaNames(data.areas),
+      owner: state.owner,
+    });
+    applyAreaNames(state.areas);
     sel = null;
     save();
     render();
@@ -1788,6 +1819,7 @@
     $('k-timer').checked = !!(src && src.timer.enabled);
     $('k-minutes').value = src ? src.timer.minutes || 15 : 15;
     $('k-dot').checked = !!(src && src.timer.dot);
+
     $('k-delete').hidden = !s;
     $('k-error').hidden = true;
     syncSkForm();
@@ -1815,7 +1847,7 @@
     const begun = !!kctx && today >= kctx.start;
     const start = begun ? kctx.start : $('k-start').value;
     const days = begun ? kctx.days : parseInt($('k-days').value, 10);
-    if (!start) return fail('Pick the day it starts.');
+    if (!start) return fail('Pick the day it starts on.');
     if (!begun && start < today) return fail('A sankalpa starts today or later.');
     if (!(days >= 1 && days <= 3650)) return fail('Say for how many days: a number from 1 to 3650.');
     const time = $('k-time').value;
@@ -1858,81 +1890,32 @@
   $('k-cancel').addEventListener('click', () => $('sk-dialog').close());
   $('k-cat').replaceChildren(...CATS.map(c => h('option', { value: c.id }, c.name)));
 
-  /* --- yarn settings */
+  /* --- area names dialog ------------------------------------------------------------ */
 
-  const isHex = v => /^#[0-9a-f]{6}$/i.test(v || '');
-  let lotusPicked = '';          // '' = keep using the colour from main.css
-
-  function lotusDefault() {
-    const v = getComputedStyle(document.documentElement).getPropertyValue('--lotus').trim();
-    return isHex(v) ? v : '#f29bb7';
-  }
-
-  $('yarn-settings').addEventListener('click', () => {
-    const y = yarnData();
-    $('y-total').value = y.total;
-    $('y-total').min = Math.max(1, y.freed.length);
-    $('y-now').textContent = y.freed.length + ' of ' + y.total + ' sankalpas completed so far on this picture.';
-    lotusPicked = isHex(state.yarn.lotus) ? state.yarn.lotus : '';
-    $('y-lotus').value = lotusPicked || lotusDefault();
-    $('y-petals').value = state.yarn.petals === 'one' ? 'one' : 'area';
-    $('y-lotus-field').hidden = $('y-petals').value !== 'one';
-    $('yarn-dialog').showModal();
+  $('area-settings').addEventListener('click', () => {
+    for (const c of CATS) $('area-' + c.id).value = c.name;
+    $('area-dialog').showModal();
   });
 
-  $('y-petals').addEventListener('change', () => { $('y-lotus-field').hidden = $('y-petals').value !== 'one'; });
-  $('y-lotus').addEventListener('input', () => { lotusPicked = $('y-lotus').value; });
-  $('y-lotus-reset').addEventListener('click', () => { lotusPicked = ''; $('y-lotus').value = lotusDefault(); });
+  $('area-cancel').addEventListener('click', () => $('area-dialog').close());
 
-  $('yarn-form').addEventListener('submit', e => {
+  $('area-reset').addEventListener('click', () => {
+    const defaults = cleanAreaNames();
+    for (const c of CATS) $('area-' + c.id).value = defaults[c.id];
+  });
+
+  $('area-form').addEventListener('submit', e => {
     e.preventDefault();
-    const y = yarnData();
-    state.yarn.total = Math.min(2000, Math.max(1, y.freed.length, parseInt($('y-total').value, 10) || y.total));
-    state.yarn.lotus = lotusPicked;
-    state.yarn.petals = $('y-petals').value === 'one' ? 'one' : '';
+    state.areas = cleanAreaNames({
+      shareerik: $('area-shareerik').value,
+      adhyaatmik: $('area-adhyaatmik').value,
+      bauddhik: $('area-bauddhik').value,
+    });
+    applyAreaNames(state.areas);
     save();
-    $('yarn-dialog').close();
+    $('area-dialog').close();
     render();
   });
-
-  $('y-again').addEventListener('click', () => {
-    if (!confirm('Start again from the beginning? Your sankalpas stay; the lotus goes back to no petals and the yarn to fully tangled.')) return;
-    state.yarn.offset = keptList().length;
-    state.yarn.total = Math.min(2000, Math.max(1, parseInt($('y-total').value, 10) || state.yarn.total));
-    save();
-    $('yarn-dialog').close();
-    render();
-  });
-
-  $('y-cancel').addEventListener('click', () => $('yarn-dialog').close());
-
-  function cleanSankalpas(list) {
-    const str = v => (typeof v === 'string' ? v : '');
-    const isDate = v => /^\d{4}-\d{2}-\d{2}$/.test(v);
-    return (Array.isArray(list) ? list : []).filter(s => s && typeof s === 'object' && str(s.title) && isDate(s.start)).map(s => ({
-      id: str(s.id) || uid(),
-      title: str(s.title), description: str(s.description), category: catId(s.category),
-      start: s.start,
-      days: Math.min(3650, Math.max(1, parseInt(s.days, 10) || 1)),
-      time: /^\d{2}:\d{2}$/.test(s.time) ? s.time : '',
-      reminder: { enabled: !!(s.reminder && s.reminder.enabled), before: parseInt(s.reminder && s.reminder.before, 10) || 0 },
-      timer: {
-        enabled: !!(s.timer && s.timer.enabled),
-        minutes: Math.min(600, Math.max(1, parseInt(s.timer && s.timer.minutes, 10) || 15)),
-        dot: !!(s.timer && s.timer.dot),
-      },
-      done: Object.keys(s.done && typeof s.done === 'object' ? s.done : {}).filter(isDate).reduce((o, d) => { o[d] = true; return o; }, {}),
-    }));
-  }
-
-  function cleanYarn(y) {
-    return {
-      total: Math.min(2000, Math.max(1, parseInt(y && y.total, 10) || 1000)),
-      offset: Math.max(0, parseInt(y && y.offset, 10) || 0),
-      lotus: /^#[0-9a-f]{6}$/i.test(y && y.lotus) ? y.lotus : '',
-      petals: y && y.petals === 'one' ? 'one' : '',
-    };
-  }
 
   /* --- account + sync ----------------------------------------------------------------
      One copy of { goals, done } lives in your account. The newest edit wins: every
@@ -1968,7 +1951,7 @@
       const got = await Cloud.pull();
       if (!signedIn() || Cloud.user().uid !== uid) return;
       const remote = got && Array.isArray(got.goals)
-        ? { goals: cleanGoals(got.goals), done: cleanDone(got.done), sankalpas: cleanSankalpas(got.sankalpas), yarn: cleanYarn(got.yarn), updated: Number(got.updated) || 0 }
+        ? { goals: cleanGoals(got.goals), done: cleanDone(got.done), sankalpas: cleanSankalpas(got.sankalpas), yarn: cleanYarn(got.yarn), areas: cleanAreaNames(got.areas), updated: Number(got.updated) || 0 }
         : null;
       const editing = !!document.querySelector('dialog[open]');     // don't swap data under an open form
       let changed = false;
@@ -1986,6 +1969,8 @@
           state.goals = remote.goals.concat(extra);
           state.done = Object.assign({}, state.done, remote.done);
           state.sankalpas = remote.sankalpas.concat(extraS);
+          state.areas = remote.areas;
+          applyAreaNames(state.areas);
           state.yarn = remote.yarn;
           state.updated = extra.length || extraS.length ? Date.now() : remote.updated;
           state.dirty = extra.length + extraS.length > 0;
@@ -2000,6 +1985,8 @@
         state.goals = remote.goals;
         state.done = remote.done;
         state.sankalpas = remote.sankalpas;
+        state.areas = remote.areas;
+        applyAreaNames(state.areas);
         state.yarn = remote.yarn;
         state.updated = remote.updated;
         state.dirty = false;
@@ -2016,7 +2003,7 @@
 
       if (state.dirty) {
         const sent = state.updated;
-        await Cloud.push({ goals: state.goals, done: state.done, sankalpas: state.sankalpas, yarn: state.yarn, updated: sent });
+        await Cloud.push({ goals: state.goals, done: state.done, sankalpas: state.sankalpas, yarn: state.yarn, areas: state.areas, updated: sent });
         if (state.updated === sent) { state.dirty = false; persist(); }
       }
       setSync(state.dirty ? 'Saving…' : 'Saved');

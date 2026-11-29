@@ -27,6 +27,7 @@
       <a href="#bauddhik" data-route="bauddhik">Bauddhik</a>
       <a href="#history" data-route="history">History</a>
     </nav>
+    <button id="area-settings" type="button" class="small ghost">Rename areas</button>
     <span id="sync-state" aria-live="polite"></span>
     <a class="about-link" href="#about" data-route="about">About</a>
     <button id="signout" type="button" class="small ghost" hidden>Sign out</button>
@@ -141,6 +142,29 @@
         <button type="button" id="g-delete" class="danger">Delete</button>
         <span class="grow"></span>
         <button type="button" id="g-cancel" class="ghost">Cancel</button>
+        <button type="submit" class="primary">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- custom area names -->
+  <dialog id="area-dialog">
+    <form id="area-form">
+      <h2>Rename areas</h2>
+      <p class="muted">These names apply in both Goals and Sankalpa modes.</p>
+      <label class="field"><span>First area</span>
+        <input id="area-shareerik" type="text" required maxlength="40">
+      </label>
+      <label class="field"><span>Second area</span>
+        <input id="area-adhyaatmik" type="text" required maxlength="40">
+      </label>
+      <label class="field"><span>Third area</span>
+        <input id="area-bauddhik" type="text" required maxlength="40">
+      </label>
+      <div class="dialog-btns">
+        <button type="button" id="area-reset" class="danger">Reset names</button>
+        <span class="grow"></span>
+        <button type="button" id="area-cancel" class="ghost">Cancel</button>
         <button type="submit" class="primary">Save</button>
       </div>
     </form>

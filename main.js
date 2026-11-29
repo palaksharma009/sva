@@ -1944,6 +1944,41 @@
     return syncChain;
   }
 
+  function mergePendingGoals(remoteGoals, localGoals) {
+    const goals = remoteGoals.map(goal => ({
+      ...goal,
+      shorts: goal.shorts.map(short => ({ ...short, tasks: short.tasks.slice() })),
+    }));
+    let added = false;
+
+    for (const localGoal of localGoals) {
+      const remoteGoal = goals.find(goal => goal.id === localGoal.id);
+      if (!remoteGoal) {
+        goals.push(localGoal);
+        added = true;
+        continue;
+      }
+
+      for (const localShort of localGoal.shorts) {
+        const remoteShort = remoteGoal.shorts.find(short => short.id === localShort.id);
+        if (!remoteShort) {
+          remoteGoal.shorts.push(localShort);
+          added = true;
+          continue;
+        }
+
+        for (const localTask of localShort.tasks) {
+          if (!remoteShort.tasks.some(task => task.id === localTask.id)) {
+            remoteShort.tasks.push(localTask);
+            added = true;
+          }
+        }
+      }
+    }
+
+    return { goals, added };
+  }
+
   async function syncNow() {
     if (!signedIn()) return;
     const uid = Cloud.user().uid;
@@ -1982,14 +2017,17 @@
         state.owner = uid;
       } else if (remote && remote.updated > state.updated) {
         if (editing) return;
-        state.goals = remote.goals;
+        const pending = state.dirty ? mergePendingGoals(remote.goals, state.goals) : { goals: remote.goals, added: false };
+        const remoteSankalpas = new Set(remote.sankalpas.map(s => s.id));
+        const extraSankalpas = state.dirty ? state.sankalpas.filter(s => !remoteSankalpas.has(s.id)) : [];
+        state.goals = pending.goals;
         state.done = remote.done;
-        state.sankalpas = remote.sankalpas;
+        state.sankalpas = remote.sankalpas.concat(extraSankalpas);
         state.areas = remote.areas;
         applyAreaNames(state.areas);
         state.yarn = remote.yarn;
-        state.updated = remote.updated;
-        state.dirty = false;
+        state.updated = pending.added || extraSankalpas.length ? Date.now() : remote.updated;
+        state.dirty = pending.added || extraSankalpas.length > 0;
         changed = true;
       } else if (!remote || remote.updated < state.updated) {
         state.dirty = true;

@@ -1669,3 +1669,8 @@ body.role-student .row-task button.card-main {
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+/* the breathing dot on its own has no area to name */
+#timer-cat:empty {
+  display: none;
+}

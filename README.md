@@ -1,7 +1,7 @@
 # Sva
 
 A personal board for three areas — Shareerik, Adhyaatmik, Bauddhik — with a
-breathing dot built in. Plain files, no build step. You sign in, and your data
+breathing dot built in (the "Breathing dot" button on the About page, in both modes). Plain files, no build step. You sign in, and your data
 follows you to every device.
 
 ## Guru and Shishya
@@ -15,8 +15,8 @@ The switch at the top sets the mode. It is one login used in two ways:
   done: tick, untick, tap a day's circle, open the timer. Nothing else can be
   changed.
 
-Both see the pictures and Progress. The **Guru PIN** button on the About page (Guru mode) sets a PIN
-for Guru mode: a device that was never switched to Guru then opens as Shishya,
+Both see the pictures and Progress. The **Guru PIN** button on the About page (Guru Mode) sets a PIN
+for Guru Mode: a device that was never switched to Guru then opens as Shishya,
 and switching to Guru asks for the PIN. "Forgot the PIN" removes it with your
 account password. Guru and Shishya are the same account, so the PIN stops a
 shishya from simply flipping the switch; it is not a second lock on the data.
@@ -103,8 +103,7 @@ Open `https://palaksharma009.github.io/sva/` and sign in. (Double-clicking
   is also listed at the bottom of that area's page.
 - **A task** can go on the calendar (once, or repeating daily / weekly /
   monthly, every N, until a date or for a number of times), can have a
-  reminder, and can have a timer. Tick "Show the breathing dot" and the timer
-  opens with the dot behind it.
+  reminder, and can have a timer.
 
 Your data is kept in your account and a copy stays in the browser
 (`localStorage`), so Sva works without signal and catches up afterwards.
@@ -167,7 +166,7 @@ your computer. About → **Save a backup file** gives you a copy of your own.
 # The breathing dot
 
 Everything below is about the dot on its own: use the "Breathing dot" button on
-the Adhyaatmik page, or open `dot.html` directly.
+the About page, or open `dot.html` directly.
 
 The About page text is in `index.html`, inside `<template id="about-content">`.
 

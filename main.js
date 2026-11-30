@@ -480,7 +480,7 @@
         h('dt', null, 'When'), h('dd', null, Schedule.describe(t.schedule)),
         h('dt', null, 'Reminder'), h('dd', null, rem),
         h('dt', null, 'Timer'), h('dd', null, t.timer && t.timer.enabled
-          ? t.timer.minutes + ' min' + (t.timer.dot ? ', with the breathing dot' : '')
+          ? t.timer.minutes + ' min'
           : 'Off')),
       h('div', { class: 'detail-btns' },
         t.timer && t.timer.enabled && h('button', { type: 'button', class: 'primary', onclick: () => openTimer(e, date) }, 'Open timer'),
@@ -489,7 +489,7 @@
   }
 
   function addExample() {
-    if (!guru()) return;                 // Student mode: nothing can be changed
+    if (!guru()) return;                 // Shishya Mode: nothing can be changed
     const today = Schedule.today();
     state.goals.push({
       id: uid(), category: catId('adhyaatmik'), title: 'A calmer mind', target: '',
@@ -497,10 +497,10 @@
       shorts: [{
         id: uid(), title: 'Breathe every morning for a month', description: '', target: Schedule.addDays(today, 30),
         tasks: [{
-          id: uid(), title: 'Deep breathing', description: 'Sit upright, follow the dot: in for 4, hold, out for 8.',
+          id: uid(), title: 'Deep breathing', description: 'Sit upright: in for 4, hold, out for 8.',
           schedule: { start: today, time: '07:00', repeat: 'daily', interval: 1, weekdays: [], end: 'until', until: Schedule.addDays(today, 30), count: 10 },
           reminder: { enabled: true, before: 10 },
-          timer: { enabled: true, minutes: 15, dot: true },
+          timer: { enabled: true, minutes: 15, dot: false },
         }],
       }],
     });
@@ -542,7 +542,7 @@
   }
 
   function moveShort(short, from, to) {
-    if (!guru()) return;                 // Student mode: nothing can be changed
+    if (!guru()) return;                 // Shishya Mode: nothing can be changed
     if (from === to || !to) return;
     from.shorts = from.shorts.filter(s => s !== short);
     to.shorts.push(short);
@@ -552,7 +552,7 @@
   }
 
   function moveGoal(goal, cat) {
-    if (!guru()) return;                 // Student mode: nothing can be changed
+    if (!guru()) return;                 // Shishya Mode: nothing can be changed
     if (goal.category === cat.id) return;
     goal.category = cat.id;
     save();
@@ -571,7 +571,6 @@
         h('p', { class: 'eyebrow' }, 'Goals and tasks'),
         h('h1', null, cat.name)),
       h('div', { class: 'head-btns' },
-        cat.id === 'adhyaatmik' && h('button', { type: 'button', onclick: openDot }, h('span', { class: 'brand-dot' }), 'Breathing dot'),
         h('button', { type: 'button', class: 'primary guru-only', onclick: () => openGoalDialog({ kind: 'goal', cat }) }, '+ Long-term goal')));
 
     // tasks of this nature that serve goals in the other areas
@@ -933,7 +932,7 @@
   let gctx = null;
 
   function openGoalDialog(ctx) {
-    if (!guru()) return;                 // Student mode: nothing can be changed
+    if (!guru()) return;                 // Shishya Mode: nothing can be changed
     gctx = ctx;
     const item = ctx.kind === 'goal' ? ctx.goal : ctx.short;
     const name = ctx.kind === 'goal' ? 'long-term goal' : 'short-term goal';
@@ -1007,7 +1006,7 @@
   const dayBoxes = Array.from(document.querySelectorAll('#t-weekdays input'));
 
   function openTaskDialog(goal, short, task) {
-    if (!guru()) return;                 // Student mode: nothing can be changed
+    if (!guru()) return;                 // Shishya Mode: nothing can be changed
     tctx = { goal, short, task };
     const s = task && task.schedule;
     $('task-heading').textContent = task ? 'Edit task' : 'New task';
@@ -1031,7 +1030,6 @@
 
     $('t-timer').checked = !!(task && task.timer && task.timer.enabled);
     $('t-minutes').value = task && task.timer ? task.timer.minutes || 15 : 15;
-    $('t-dot').checked = !!(task && task.timer && task.timer.dot);
 
     $('t-delete').hidden = !task;
     $('task-error').hidden = true;
@@ -1107,7 +1105,7 @@
       timer: {
         enabled: $('t-timer').checked,
         minutes: Math.min(600, Math.max(1, parseInt($('t-minutes').value, 10) || 15)),
-        dot: $('t-dot').checked,
+        dot: false,                        // the breathing dot is only on the About page now
       },
     };
 
@@ -1173,7 +1171,6 @@
 
   function openTimer(e, date) {
     const cat = catOf(natureOf(e));
-    const dot = !!e.task.timer.dot;
     stopTimer();
     T.entry = e;
     T.date = date;
@@ -1184,27 +1181,28 @@
     $('timer-title').textContent = e.task.title;
     $('timer-sub').textContent = e.short.title;
     $('timer-min').value = e.task.timer.minutes || 15;
-    $('timer').className = 'cat-' + cat.id + (dot ? ' with-dot' : '');
+    $('timer').className = 'cat-' + cat.id;
 
-    // the dot is its own untouched page, loaded fresh each time
-    $('timer-dot').hidden = !dot;
-    if (dot) $('timer-dot').src = 'dot.html';
-    else $('timer-dot').removeAttribute('src');
+    // a task's timer never shows the breathing dot: that is only on the About page
+    $('timer-dot').hidden = true;
+    $('timer-dot').removeAttribute('src');
 
     $('timer').hidden = false;
     paintTimer();
     $('timer-toggle').focus();
   }
 
-  /* The dot on its own, no task and no countdown (opened from the Adhyaatmik page). */
+  /* The dot on its own, no task and no countdown. Opened from the About page, the only
+     place it is offered, in Guru and Shishya Mode alike. The dot is its own untouched
+     page (dot.html), loaded fresh each time. */
   function openDot() {
     stopTimer();
     T.entry = null;
     T.finished = false;
-    $('timer-cat').textContent = 'Adhyaatmik';
+    $('timer-cat').textContent = '';
     $('timer-title').textContent = 'Breathing dot';
     $('timer-sub').textContent = 'Breathe with it. Its own settings are in the three dots, bottom right.';
-    $('timer').className = 'cat-adhyaatmik with-dot dot-only';
+    $('timer').className = 'with-dot dot-only';
     $('timer-dot').hidden = false;
     $('timer-dot').src = 'dot.html';
     $('timer').hidden = false;
@@ -1444,6 +1442,7 @@
     const b = e.target.closest('[data-act]');
     if (!b) return;
     if (b.dataset.act === 'export') exportData();
+    else if (b.dataset.act === 'dot') openDot();
     else if (b.dataset.act === 'pin') changePin();
     else if (b.dataset.act === 'import') $('import-file').click();
     else if (b.dataset.act === 'signout') signOut();
@@ -1498,7 +1497,7 @@
                  (tick, untick, the day circles, the timer). Nothing else can be changed.
      Both see the pictures and the Progress page.
 
-     Which mode a device is in is remembered on that device. Guru mode can have a PIN
+     Which mode a device is in is remembered on that device. Guru Mode can have a PIN
      (stored with your data, scrambled): a device that was never switched to Guru then
      opens as Student, and switching to Guru asks for the PIN. It keeps a student from
      simply flipping the switch; it is not real security, both are the same login. */
@@ -1557,10 +1556,10 @@
     if (r !== 'guru') { setRole('student'); return; }
     if (!state.pin) {
       setRole('guru');
-      toast({ title: 'Guru mode has no PIN yet', body: 'Set one on the About page, so that only you can open Guru mode.' });
+      toast({ title: 'Guru Mode has no PIN yet', body: 'Set one on the About page, so that only you can open Guru Mode.' });
       return;
     }
-    const p = await askPin('Guru PIN', 'Enter the PIN to open Guru mode.', { forgot: signedIn() });
+    const p = await askPin('Guru PIN', 'Enter the PIN to open Guru Mode.', { forgot: signedIn() });
     if (p == null) return;
     if (p === 'forgot') {
       // the account password proves it is you: the PIN is then removed
@@ -1573,7 +1572,7 @@
       toast({ title: 'The guru PIN is removed', body: 'Set a new one on the About page.' });
       return;
     }
-    if (pinHash(p) !== state.pin) { toast({ title: 'Wrong PIN', body: 'Guru mode stays closed.' }); return; }
+    if (pinHash(p) !== state.pin) { toast({ title: 'Wrong PIN', body: 'Guru Mode stays closed.' }); return; }
     setRole('guru');
   }
 
@@ -1582,7 +1581,7 @@
   async function changePin() {
     if (!guru()) return;
     const p = await askPin(state.pin ? 'Change the guru PIN' : 'Set a guru PIN',
-      'Choose a PIN of 4 or more characters. Switching to Guru mode will ask for it. Leave it empty to have no PIN.');
+      'Choose a PIN of 4 or more characters. Switching to Guru Mode will ask for it. Leave it empty to have no PIN.');
     if (p == null || p === 'forgot') return;
     if (p && p.length < 4) { toast({ title: 'Too short', body: 'The PIN needs 4 characters or more. Nothing was changed.' }); return; }
     state.pin = p ? pinHash(p) : '';
@@ -1590,7 +1589,7 @@
     try { localStorage.setItem(ROLE_KEY, 'guru'); } catch (e) { /* just not remembered */ }
     save();
     render();
-    toast(p ? { title: 'Guru PIN set', body: 'Other devices open in Shishya mode until the PIN is entered there.' } : { title: 'Guru PIN removed', body: 'Anyone signed in can switch to Guru mode.' });
+    toast(p ? { title: 'Guru PIN set', body: 'Other devices open in Shishya Mode until the PIN is entered there.' } : { title: 'Guru PIN removed', body: 'Anyone signed in can switch to Guru Mode.' });
   }
 
   function skStatus(s, today) {
@@ -1973,7 +1972,7 @@
   let kctx = null;          // the sankalpa being edited, or null for a new one
 
   function openSkDialog(s, template) {
-    if (!guru()) return;                 // Student mode: nothing can be changed
+    if (!guru()) return;                 // Shishya Mode: nothing can be changed
     kctx = s;
     const src = s || template;
     const today = Schedule.today();
@@ -1991,7 +1990,6 @@
     $('k-before').value = String(src ? src.reminder.before || 0 : 10);
     $('k-timer').checked = !!(src && src.timer.enabled);
     $('k-minutes').value = src ? src.timer.minutes || 15 : 15;
-    $('k-dot').checked = !!(src && src.timer.dot);
 
     $('k-delete').hidden = !s;
     $('k-error').hidden = true;
@@ -2030,7 +2028,7 @@
       timer: {
         enabled: $('k-timer').checked,
         minutes: Math.min(600, Math.max(1, parseInt($('k-minutes').value, 10) || 15)),
-        dot: $('k-dot').checked,
+        dot: false,
       },
     };
     if (kctx) {

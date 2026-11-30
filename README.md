@@ -15,7 +15,7 @@ The switch at the top sets the mode. It is one login used in two ways:
   done: tick, untick, tap a day's circle, open the timer. Nothing else can be
   changed.
 
-Both see the pictures and Progress. The **PIN** button (Guru mode) sets a PIN
+Both see the pictures and Progress. The **Guru PIN** button on the About page (Guru mode) sets a PIN
 for Guru mode: a device that was never switched to Guru then opens as Student,
 and switching to Guru asks for the PIN. "Forgot the PIN" removes it with your
 account password. Guru and Student are the same account, so the PIN stops a

@@ -1023,10 +1023,33 @@ legend {
 
 /* --- sign in -------------------------------------------------------------- */
 
+/* "Saving… / Saved / Offline": a small note in the bottom right corner, only while it matters */
 #sync-state {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 29; /* a toast may cover it */
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--panel);
+  border: 1px solid var(--line);
   color: var(--muted);
   font-size: 13px;
   white-space: nowrap;
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 0.25s, transform 0.25s;
+  pointer-events: none;
+}
+#sync-state.show {
+  opacity: 1;
+  transform: none;
+}
+#sync-state.warn {
+  color: var(--text);
+}
+body.locked #sync-state {
+  display: none;
 }
 body.locked #top,
 body.locked #view {
@@ -1631,7 +1654,6 @@ body.mode-goals #yarn-canvas {
 
 body.role-student .guru-only,
 body.role-student #area-settings,
-body.role-student #pin-settings,
 body.role-student #yarn-settings,
 body.role-student [data-act="import"] {
   display: none !important;

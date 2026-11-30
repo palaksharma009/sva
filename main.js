@@ -1444,6 +1444,7 @@
     const b = e.target.closest('[data-act]');
     if (!b) return;
     if (b.dataset.act === 'export') exportData();
+    else if (b.dataset.act === 'pin') changePin();
     else if (b.dataset.act === 'import') $('import-file').click();
     else if (b.dataset.act === 'signout') signOut();
   });
@@ -1556,7 +1557,7 @@
     if (r !== 'guru') { setRole('student'); return; }
     if (!state.pin) {
       setRole('guru');
-      toast({ title: 'Guru mode has no PIN yet', body: 'Set one with the PIN button, so that only you can open Guru mode.' });
+      toast({ title: 'Guru mode has no PIN yet', body: 'Set one on the About page, so that only you can open Guru mode.' });
       return;
     }
     const p = await askPin('Guru PIN', 'Enter the PIN to open Guru mode.', { forgot: signedIn() });
@@ -1569,7 +1570,7 @@
       state.pin = '';
       save();
       setRole('guru');
-      toast({ title: 'The guru PIN is removed', body: 'Set a new one with the PIN button.' });
+      toast({ title: 'The guru PIN is removed', body: 'Set a new one on the About page.' });
       return;
     }
     if (pinHash(p) !== state.pin) { toast({ title: 'Wrong PIN', body: 'Guru mode stays closed.' }); return; }
@@ -1578,7 +1579,7 @@
 
   for (const b of document.querySelectorAll('#mode button')) b.addEventListener('click', () => wantRole(b.dataset.role));
 
-  $('pin-settings').addEventListener('click', async () => {
+  async function changePin() {
     if (!guru()) return;
     const p = await askPin(state.pin ? 'Change the guru PIN' : 'Set a guru PIN',
       'Choose a PIN of 4 or more characters. Switching to Guru mode will ask for it. Leave it empty to have no PIN.');
@@ -1590,7 +1591,7 @@
     save();
     render();
     toast(p ? { title: 'Guru PIN set', body: 'Other devices open in Student mode until the PIN is entered there.' } : { title: 'Guru PIN removed', body: 'Anyone signed in can switch to Guru mode.' });
-  });
+  }
 
   function skStatus(s, today) {
     const end = Schedule.addDays(s.start, s.days - 1);
@@ -2210,7 +2211,22 @@
   let syncChain = Promise.resolve();
   let setupWarned = false;
 
-  function setSync(text) { $('sync-state').textContent = text; }
+  /* Whether your changes reached your account: a small note in the bottom right corner.
+     It shows only when something happens. "Saved" goes away again after a moment;
+     "Offline" and "Not saved" stay for as long as that is the case. */
+  let syncShown = '', syncHide = null;
+
+  function setSync(text) {
+    if (text === syncShown) return;
+    syncShown = text;
+    const el = $('sync-state');
+    clearTimeout(syncHide);
+    if (!text) { el.classList.remove('show'); return; }
+    el.textContent = text;
+    el.classList.toggle('warn', text === 'Offline' || text === 'Not saved');
+    el.classList.add('show');
+    if (text === 'Saved') syncHide = setTimeout(() => el.classList.remove('show'), 1800);
+  }
 
   function queueSync() {
     if (!signedIn()) return;

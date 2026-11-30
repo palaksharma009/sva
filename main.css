@@ -407,6 +407,61 @@ textarea {
 .col-head a {
   text-decoration: none;
 }
+/* the arrow that shuts a whole column; the name takes the room, the count stays right */
+.col-head h2 {
+  flex: 1;
+  min-width: 0;
+}
+.col-head .fold {
+  flex: none;
+  align-self: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  margin: 0 -4px 0 -8px;
+  background: transparent;
+  border-color: transparent;
+  color: var(--muted);
+  font-size: 20px;
+  line-height: 1;
+}
+.col-head .fold:hover {
+  color: var(--text);
+  border-color: var(--line);
+}
+@media (pointer: coarse) {
+  .col-head .fold {
+    width: 36px;
+    height: 36px;
+  }
+}
+.col.folded .bar {
+  margin-bottom: 0;
+}
+/* what is ticked for the day: its own list under the column, shut until opened */
+.col-done {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.col-done-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 4px 0;
+  background: transparent;
+  border: 0;
+  color: var(--muted);
+  font-size: 14px;
+  text-align: left;
+}
+.col-done-head:hover {
+  color: var(--text);
+}
+.col-done .tasks {
+  margin-top: 8px;
+}
 .col-head a:hover {
   text-decoration: underline;
 }

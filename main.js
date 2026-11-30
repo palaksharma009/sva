@@ -251,6 +251,26 @@
     save();
   }
 
+  /* The day a task's tick on its area page stands for. A task with no date: today.
+     A task on the calendar: today if it is due today; otherwise the last day it was
+     due; and if it has not come up yet, the first day it will. */
+  function tickDay(task, today) {
+    const s = task.schedule;
+    if (!s || Schedule.occursOn(s, today)) return today;
+    const first = s.start || today;
+    for (let d = Schedule.addDays(today, -1), i = 0; d >= first && i < 400; d = Schedule.addDays(d, -1), i++) {
+      if (Schedule.occursOn(s, d)) return d;
+    }
+    for (let d = Schedule.addDays(today, 1), i = 0; i < 400; d = Schedule.addDays(d, 1), i++) {
+      if (Schedule.occursOn(s, d)) return d;
+    }
+    return first;
+  }
+  /* " · tick is for Tue 1 Dec" when that day is not today, so it is clear what gets ticked */
+  function tickNote(task, day, today) {
+    return task.schedule && day !== today ? ' · tick is for ' + Schedule.niceDate(day) : '';
+  }
+
   function forget(taskIds) {
     for (const key of Object.keys(state.done)) if (taskIds.includes(key.split('|')[0])) delete state.done[key];
     for (const key of Object.keys(state.fired)) if (taskIds.includes(key.split('|')[0])) delete state.fired[key];
@@ -422,21 +442,51 @@
     view.replaceChildren(...[head, intro, board].filter(Boolean));
   }
 
+  /* What is folded on the Board, remembered on this device only:
+       'col:<area>'    that area's column is shut (only its heading and bar show)
+       'done:<area>'   that area's "Done" list is open (it starts shut) */
+  const BOARD_KEY = 'sva.boardFold';
+  let boardFold = new Set();
+  try { boardFold = new Set(JSON.parse(localStorage.getItem(BOARD_KEY)) || []); } catch (e) { /* start as usual */ }
+
+  function toggleBoardFold(key) {
+    if (!boardFold.delete(key)) boardFold.add(key);
+    for (const k of boardFold) if (!CATS.some(c => c.id === k.split(':')[1])) boardFold.delete(k);   // forget removed areas
+    try { localStorage.setItem(BOARD_KEY, JSON.stringify([...boardFold])); } catch (e) { /* just not remembered */ }
+    render();
+  }
+
+  /* One area on the Board. What is still to do comes first; what is ticked for that day
+     moves into a "Done" list underneath, which stays shut until you open it. */
   function column(cat, list) {
     const goals = state.goals.filter(g => g.category === cat.id);
     const shorts = goals.reduce((n, g) => n + g.shorts.length, 0);
-    const done = list.filter(e => isDone(e.task, boardDate)).length;
+    const todo = list.filter(e => !isDone(e.task, boardDate));
+    const did = list.filter(e => isDone(e.task, boardDate));
+    const shut = boardFold.has('col:' + cat.id);
+    const doneOpen = boardFold.has('done:' + cat.id);
 
-    return h('section', { class: 'col cat-' + cat.id },
+    return h('section', { class: 'col cat-' + cat.id + (shut ? ' folded' : '') },
       h('div', { class: 'col-head' },
+        h('button', {
+          type: 'button', class: 'fold', 'aria-expanded': shut ? 'false' : 'true',
+          'aria-label': (shut ? 'Show ' : 'Hide ') + 'the tasks in ' + cat.name,
+          onclick: () => toggleBoardFold('col:' + cat.id),
+        }, shut ? '▸' : '▾'),
         h('h2', null, h('a', { href: '#' + cat.id }, cat.name)),
-        h('span', { class: 'col-count' }, list.length ? done + ' of ' + list.length + ' done' : '')),
-      h('div', { class: 'bar' }, h('i', { style: 'width:' + (list.length ? Math.round(done / list.length * 100) : 0) + '%' })),
-      h('p', { class: 'col-sub' },
+        h('span', { class: 'col-count' }, list.length ? did.length + ' of ' + list.length + ' done' : '')),
+      h('div', { class: 'bar' }, h('i', { style: 'width:' + (list.length ? Math.round(did.length / list.length * 100) : 0) + '%' })),
+      shut ? null : h('p', { class: 'col-sub' },
         goals.length + ' long-term ' + (goals.length === 1 ? 'goal' : 'goals') + ' · ' + shorts + ' short-term'),
-      list.length
-        ? h('ul', { class: 'tasks' }, list.map(e => card(e)))
-        : h('p', { class: 'col-empty' }, 'Nothing planned for this day.'));
+      shut ? null : todo.length
+        ? h('ul', { class: 'tasks' }, todo.map(e => card(e)))
+        : h('p', { class: 'col-empty' }, list.length ? 'All done for this day.' : 'Nothing planned for this day.'),
+      shut || !did.length ? null : h('div', { class: 'col-done' },
+        h('button', {
+          type: 'button', class: 'col-done-head', 'aria-expanded': String(doneOpen),
+          onclick: () => toggleBoardFold('done:' + cat.id),
+        }, h('span', { class: 'fold-mark' }, doneOpen ? '▾' : '▸'), 'Done', h('span', { class: 'col-count' }, ' ' + did.length)),
+        doneOpen ? h('ul', { class: 'tasks' }, did.map(e => card(e))) : null));
   }
 
   function card(e) {
@@ -662,13 +712,13 @@
                 h('button', { type: 'button', class: 'small ghost guru-only', onclick: () => openGoalDialog({ kind: 'short', cat, goal, short }) }, 'Edit'))),
 
             !sShut && tasks.length ? h('ul', { class: 'rows' }, tasks.map(task => {
-              // unscheduled tasks are ticked here; scheduled ones are ticked per day on the board
-              const once = !task.schedule;
-              return h('li', { class: 'row-task' + (once && isDone(task, today) ? ' done' : '') },
-                once ? tick(task, today) : null,
+              // every task can be ticked here; one on the calendar is ticked for its day (see tickDay)
+              const day = tickDay(task, today);
+              return h('li', { class: 'row-task' + (isDone(task, day) ? ' done' : '') },
+                tick(task, day),
                 h('button', { type: 'button', class: 'card-main', onclick: () => openTaskDialog(goal, short, task) },
                   h('div', { class: 'card-title' }, task.title),
-                  h('div', { class: 'card-meta' }, Schedule.describe(task.schedule)),
+                  h('div', { class: 'card-meta' }, Schedule.describe(task.schedule) + tickNote(task, day, today)),
                   badges(task, isGuest({ goal, task }) && catOf(task.nature))));
             })) : null,
 
@@ -685,12 +735,12 @@
           h('h2', null, cat.name + ' tasks for other goals'),
           h('p', { class: 'goal-desc' }, 'These are ' + cat.name + ' in nature but belong to a goal somewhere else. They show in the ' + cat.name + ' column on the Board.'))),
       h('ul', { class: 'rows' }, guests.map(e => {
-        const once = !e.task.schedule;
-        return h('li', { class: 'row-task' + (once && isDone(e.task, today) ? ' done' : '') },
-          once ? tick(e.task, today) : null,
+        const day = tickDay(e.task, today);
+        return h('li', { class: 'row-task' + (isDone(e.task, day) ? ' done' : '') },
+          tick(e.task, day),
           h('button', { type: 'button', class: 'card-main', onclick: () => openTaskDialog(e.goal, e.short, e.task) },
             h('div', { class: 'card-title' }, e.task.title),
-            h('div', { class: 'card-meta' }, Schedule.describe(e.task.schedule) + ' · ' + e.goal.title + ' › ' + e.short.title),
+            h('div', { class: 'card-meta' }, Schedule.describe(e.task.schedule) + tickNote(e.task, day, today) + ' · ' + e.goal.title + ' › ' + e.short.title),
             badges(e.task, catOf(e.goal.category))));
       }))) : null;
 

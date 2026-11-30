@@ -4,11 +4,27 @@ A personal board for three areas — Shareerik, Adhyaatmik, Bauddhik — with a
 breathing dot built in. Plain files, no build step. You sign in, and your data
 follows you to every device.
 
-## Sankalpa mode
+## Guru and Student
 
-Sva opens in Sankalpa mode; the **Sankalpa / Goals** switch at the top changes
-to the goals board and back, and each device remembers your choice. In Sankalpa
-mode there are no long-term or short-term goals: a sankalpa is one thing you
+The switch at the top sets the mode. It is one login used in two ways:
+
+- **Guru** assigns: adds, changes, moves, completes and deletes sankalpas,
+  goals and tasks (with their days, times, repeats, reminders and timers) and
+  sets the areas.
+- **Student** sees everything that was assigned and can only say whether it was
+  done: tick, untick, tap a day's circle, open the timer. Nothing else can be
+  changed.
+
+Both see the pictures and Progress. The **PIN** button (Guru mode) sets a PIN
+for Guru mode: a device that was never switched to Guru then opens as Student,
+and switching to Guru asks for the PIN. "Forgot the PIN" removes it with your
+account password. Guru and Student are the same account, so the PIN stops a
+student from simply flipping the switch; it is not a second lock on the data.
+
+## Sankalpas
+
+Sankalpas and goals sit side by side in the top bar; each has its own pages and
+its own picture. A sankalpa has no long-term or short-term goals: it is one thing you
 resolve to do every day, for a number of days you choose (required). It has an
 area and its colour, and can have a time, a reminder and a timer like a task.
 
@@ -22,7 +38,7 @@ area and its colour, and can have a time, a reminder and a timer like a task.
   **History**, as does a broken one once you take it again. **Hide**, beside
   the "Broken" heading, takes the broken ones off the page (**Show** brings
   them back).
-- **The picture** is on screen the whole time in this mode, and comes in two
+- **The picture** is on screen the whole time on the Sankalpas page, and comes in two
   kinds; the switch under it changes between them, and both show the same
   progress:
   - **The lotus** (the usual one) starts with no petals, only its golden
@@ -46,7 +62,7 @@ Open `https://palaksharma009.github.io/sva/` and sign in. (Double-clicking
 
 - **Board** — what is on for the chosen day, one column per area. Click a task
   to see its details next to the board; tick it when it's done.
-- **The garden** — the picture in this mode. Every long-term goal still
+- **The garden** — the picture on the goal pages. Every long-term goal still
   running is a flower, each short-term goal in it is a petal, and a petal is
   made of dots: one for every task. A dot is filled, in the colour of the
   task's area, while the task is done: a task with no date once it is ticked,
@@ -62,7 +78,7 @@ Open `https://palaksharma009.github.io/sva/` and sign in. (Double-clicking
   yourself, with everything inside it: from the next day its tasks are off the
   Board, send no reminders and are not counted as missed. "Bring it back" in
   History undoes it.
-  In Sankalpa mode it holds the completed sankalpas and the broken ones you
+  It also holds the completed sankalpas and the broken ones you
   have since taken again (a later sankalpa with the same name).
 - **Areas** — the button in the top bar. The areas are yours: change a name or
   a colour, add an area, or remove one (what is in a removed area moves to the
@@ -143,8 +159,8 @@ your computer. About → **Save a backup file** gives you a copy of your own.
 | `manifest.webmanifest`, `sw.js`, `icon-*.png` | what makes it installable and usable offline |
 | `index.html`, `main.css`, `main.js` | the app |
 | `cloud-config.js`, `sync.js` | which Firebase project to use, and the login + sync |
-| `lotus.js`, `yarn.js`, `anime.min.js` | the lotus and yarn pictures in Sankalpa mode, and the animation library it uses ([anime.js](https://animejs.com), MIT) |
-| `garden.js` | the garden of flowers, the picture in Goals mode |
+| `lotus.js`, `yarn.js`, `anime.min.js` | the lotus and yarn pictures for the sankalpas, and the animation library it uses ([anime.js](https://animejs.com), MIT) |
+| `garden.js` | the garden of flowers, the picture for the goals |
 | `schedule.js` | the repeat rules ("does this task fall on this day?") |
 | `dot.html`, `styles.css`, `app.js`, `config.js` | the breathing dot, unchanged |
 

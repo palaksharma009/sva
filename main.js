@@ -4,8 +4,9 @@
    filled in, you sign in first and the same data is kept in your account
    (sync.js), so it follows you to every device.
 
-   Two modes share this file: the goals board, and Sankalpa mode (search for
-   "Sankalpa mode" below; its picture is drawn by yarn.js).
+   Two things live in this file side by side: sankalpas, and goals (long-term,
+   short-term, tasks). Each has its pages and its picture. Who may change them
+   depends on the mode, Guru or Student (search for "Guru and Student").
 
    Data shape:
      goals: [{ id, category, title, description, target,
@@ -181,7 +182,7 @@
         return {
           goals: s.goals, done: s.done || {}, fired: s.fired || {},
           sankalpas: cleanSankalpas(s.sankalpas), yarn: cleanYarn(s.yarn),
-          areas,
+          areas, pin: cleanPin(s.pin),
           updated: renamed ? Date.now() : s.updated || 0, owner: s.owner || null, dirty: renamed || !!s.dirty,
         };
       }
@@ -190,7 +191,7 @@
   }
 
   function blank() {
-    return { goals: [], done: {}, fired: {}, sankalpas: [], yarn: { total: 1000, offset: 0, lotus: '', petals: '' }, areas: cleanAreas(), updated: 0, owner: null, dirty: false };
+    return { goals: [], done: {}, fired: {}, sankalpas: [], yarn: { total: 1000, offset: 0, lotus: '', petals: '' }, areas: cleanAreas(), pin: '', updated: 0, owner: null, dirty: false };
   }
 
   applyAreas(state.areas);
@@ -321,6 +322,7 @@
   function goalOver(goal, today) { return !!goal.completed || (goal.shorts.length > 0 && goal.shorts.every(s => shortOver(s, today))); }
 
   async function markComplete(item, kind) {
+    if (!guru()) return;
     const sure = await ask('Mark "' + item.title + '" complete?',
       'It moves to History with everything inside it. From tomorrow its tasks no longer show on the Board. You can bring it back from History.',
       'Mark complete', 'Not yet');
@@ -335,13 +337,16 @@
 
   function route() {
     const r = location.hash.slice(1);
-    if (mode === 'sankalpa') return r === 'about' || r === 'history' ? r : 'sankalpa';
-    return r === 'about' || r === 'progress' || r === 'history' || CATS.some(c => c.id === r) ? r : 'board';
+    if (['sankalpa', 'board', 'progress', 'history', 'about'].includes(r) || CATS.some(c => c.id === r)) return r;
+    return section === 'sankalpa' ? 'sankalpa' : 'board';        // where you were last
   }
 
   function render() {
     if (locked()) { view.replaceChildren(); return; }
     const r = route();
+    if (r === 'sankalpa') setSection('sankalpa');
+    else if (r !== 'history' && r !== 'about') setSection('goals');       // those two keep the picture you had
+    applyRole();
     for (const a of document.querySelectorAll('#top a[data-route]')) a.classList.toggle('active', a.dataset.route === r);
     $('signout').hidden = !signedIn();           // only when there is an account to sign out of
     if (signedIn()) $('signout').title = 'Signed in as ' + (Cloud.user().email || '');
@@ -405,7 +410,7 @@
       h('p', null, 'Tasks you put on the calendar show up on this board on the right days.'),
       h('div', { class: 'row' },
         CATS.map(c => h('button', { type: 'button', onclick: () => { location.hash = c.id; } }, 'Go to ' + c.name)),
-        h('button', { type: 'button', class: 'ghost', onclick: addExample }, 'Add an example goal')));
+        h('button', { type: 'button', class: 'ghost guru-only', onclick: addExample }, 'Add an example goal')));
 
     const found = sel && findTask(sel.taskId);
     if (!found) sel = null;
@@ -480,10 +485,11 @@
       h('div', { class: 'detail-btns' },
         t.timer && t.timer.enabled && h('button', { type: 'button', class: 'primary', onclick: () => openTimer(e, date) }, 'Open timer'),
         h('button', { type: 'button', onclick: () => { setDone(t, date, !done); render(); } }, done ? 'Mark not done' : 'Mark done'),
-        h('button', { type: 'button', class: 'ghost', onclick: () => openTaskDialog(e.goal, e.short, t) }, 'Edit')));
+        h('button', { type: 'button', class: 'ghost guru-only', onclick: () => openTaskDialog(e.goal, e.short, t) }, 'Edit')));
   }
 
   function addExample() {
+    if (!guru()) return;                 // Student mode: nothing can be changed
     const today = Schedule.today();
     state.goals.push({
       id: uid(), category: catId('adhyaatmik'), title: 'A calmer mind', target: '',
@@ -536,6 +542,7 @@
   }
 
   function moveShort(short, from, to) {
+    if (!guru()) return;                 // Student mode: nothing can be changed
     if (from === to || !to) return;
     from.shorts = from.shorts.filter(s => s !== short);
     to.shorts.push(short);
@@ -545,6 +552,7 @@
   }
 
   function moveGoal(goal, cat) {
+    if (!guru()) return;                 // Student mode: nothing can be changed
     if (goal.category === cat.id) return;
     goal.category = cat.id;
     save();
@@ -564,7 +572,7 @@
         h('h1', null, cat.name)),
       h('div', { class: 'head-btns' },
         cat.id === 'adhyaatmik' && h('button', { type: 'button', onclick: openDot }, h('span', { class: 'brand-dot' }), 'Breathing dot'),
-        h('button', { type: 'button', class: 'primary', onclick: () => openGoalDialog({ kind: 'goal', cat }) }, '+ Long-term goal')));
+        h('button', { type: 'button', class: 'primary guru-only', onclick: () => openGoalDialog({ kind: 'goal', cat }) }, '+ Long-term goal')));
 
     // tasks of this nature that serve goals in the other areas
     const guests = entries().filter(e => isGuest(e) && natureOf(e) === cat.id && !closedOn(e) && !taskOver(e.task, today));
@@ -579,7 +587,7 @@
       const live = s => s.tasks.filter(t => !taskOver(t, today));
       const nTasks = shorts.reduce((n, s) => n + live(s).length, 0);
       return h('article', {
-        class: 'goal cat-' + cat.id + (shut ? ' folded' : ''), draggable: 'true',
+        class: 'goal cat-' + cat.id + (shut ? ' folded' : ''), draggable: guru() ? 'true' : null,
         ondragstart: e => {
           dragGoal = goal;
           e.dataTransfer.effectAllowed = 'move';
@@ -618,14 +626,14 @@
               ? h('p', { class: 'target' }, shorts.length + (shorts.length === 1 ? ' short-term goal' : ' short-term goals') + ' · ' + nTasks + (nTasks === 1 ? ' task' : ' tasks'))
               : goal.description && h('p', { class: 'goal-desc' }, goal.description)),
           h('div', { class: 'head-acts' },
-            h('button', { type: 'button', class: 'small ghost', onclick: () => markComplete(goal, 'Long-term goal') }, 'Mark complete'),
-            h('button', { type: 'button', class: 'small ghost', onclick: () => openGoalDialog({ kind: 'goal', cat, goal }) }, 'Edit'))),
+            h('button', { type: 'button', class: 'small ghost guru-only', onclick: () => markComplete(goal, 'Long-term goal') }, 'Mark complete'),
+            h('button', { type: 'button', class: 'small ghost guru-only', onclick: () => openGoalDialog({ kind: 'goal', cat, goal }) }, 'Edit'))),
 
         !shut && shorts.map(short => {
           const sShut = folded.has(short.id);
           const tasks = live(short);
           return h('section', {
-            class: 'short' + (sShut ? ' folded' : ''), draggable: 'true',
+            class: 'short' + (sShut ? ' folded' : ''), draggable: guru() ? 'true' : null,
             ondragstart: e => {
               e.stopPropagation();                    // this is the short-term goal moving, not its parent
               dragShort = { short, from: goal };
@@ -651,8 +659,8 @@
                   ? h('p', { class: 'target' }, tasks.length + (tasks.length === 1 ? ' task' : ' tasks'))
                   : short.description && h('p', { class: 'goal-desc' }, short.description)),
               h('div', { class: 'head-acts' },
-                h('button', { type: 'button', class: 'small ghost', onclick: () => markComplete(short, 'Short-term goal') }, 'Mark complete'),
-                h('button', { type: 'button', class: 'small ghost', onclick: () => openGoalDialog({ kind: 'short', cat, goal, short }) }, 'Edit'))),
+                h('button', { type: 'button', class: 'small ghost guru-only', onclick: () => markComplete(short, 'Short-term goal') }, 'Mark complete'),
+                h('button', { type: 'button', class: 'small ghost guru-only', onclick: () => openGoalDialog({ kind: 'short', cat, goal, short }) }, 'Edit'))),
 
             !sShut && tasks.length ? h('ul', { class: 'rows' }, tasks.map(task => {
               // unscheduled tasks are ticked here; scheduled ones are ticked per day on the board
@@ -665,10 +673,10 @@
                   badges(task, isGuest({ goal, task }) && catOf(task.nature))));
             })) : null,
 
-            !sShut && h('button', { type: 'button', class: 'small add', onclick: () => openTaskDialog(goal, short, null) }, '+ Task'));
+            !sShut && h('button', { type: 'button', class: 'small add guru-only', onclick: () => openTaskDialog(goal, short, null) }, '+ Task'));
         }),
 
-        !shut && h('button', { type: 'button', class: 'small add', onclick: () => openGoalDialog({ kind: 'short', cat, goal }) }, '+ Short-term goal'));
+        !shut && h('button', { type: 'button', class: 'small add guru-only', onclick: () => openGoalDialog({ kind: 'short', cat, goal }) }, '+ Short-term goal'));
     });
 
     const others = guests.length ? h('article', { class: 'goal guests cat-' + cat.id },
@@ -696,7 +704,6 @@
      Sankalpa mode: completed sankalpas, and broken ones you have since taken again. */
 
   function renderHistory() {
-    if (mode === 'sankalpa') { renderSkHistory(); return; }
     const today = Schedule.today();
     const ticks = task => Object.keys(state.done).filter(k => k.split('|')[0] === task.id).length;
     const taskMeta = task => {
@@ -711,7 +718,7 @@
         h('div', { class: 'card-title' }, title),
         h('div', { class: 'card-meta' }, meta)),
       h('div', { class: 'hist-btns' }, buttons));
-    const btn = (label, fn) => h('button', { type: 'button', class: 'small ghost', onclick: fn }, label);
+    const btn = (label, fn) => h('button', { type: 'button', class: 'small ghost' + (label === 'Not done after all' ? '' : ' guru-only'), onclick: fn }, label);
     const back = item => btn('Bring it back', () => { item.completed = ''; save(); render(); });
     const marked = item => 'Marked complete on ' + Schedule.niceDate(item.completed);
 
@@ -745,10 +752,11 @@
     const block = (title, list) => (list.length ? h('section', { class: 'sk-block' },
       h('h2', null, title, h('span', { class: 'col-count' }, ' ' + list.length)),
       h('ul', { class: 'rows' }, list)) : null);
-    const empty = longs.length || shorts.length || tasks.length ? null : h('div', { class: 'empty' },
-      h('p', null, 'Nothing here yet. A task comes here once it is over: a task with no date the day after you tick it, a task on the calendar after its last day.'),
-      h('p', null, 'A short-term goal follows when all its tasks are over, and a long-term goal when all its short-term goals are.'));
-    view.replaceChildren(...[head, empty, block('Long-term goals', longs), block('Short-term goals', shorts), block('Tasks', tasks)].filter(Boolean));
+    const sk = skHistoryBlocks();
+    const empty = longs.length || shorts.length || tasks.length || sk.length ? null : h('div', { class: 'empty' },
+      h('p', null, 'Nothing here yet. A sankalpa comes here when it is completed, and a broken one once it has been taken again.'),
+      h('p', null, 'A task comes here once it is over: a task with no date the day after it is ticked, a task on the calendar after its last day. A short-term goal follows when all its tasks are over, and a long-term goal when all its short-term goals are.'));
+    view.replaceChildren(...[head, empty, ...sk, block('Long-term goals', longs), block('Short-term goals', shorts), block('Tasks', tasks)].filter(Boolean));
   }
 
   /* --- progress -----------------------------------------------------------------
@@ -916,7 +924,7 @@
     resizeTimer = setTimeout(() => {
       if (locked()) return;
       syncYarn();
-      if (mode !== 'sankalpa' && route() === 'progress') render();
+      if (route() === 'progress') render();
     }, 150);
   });
 
@@ -925,6 +933,7 @@
   let gctx = null;
 
   function openGoalDialog(ctx) {
+    if (!guru()) return;                 // Student mode: nothing can be changed
     gctx = ctx;
     const item = ctx.kind === 'goal' ? ctx.goal : ctx.short;
     const name = ctx.kind === 'goal' ? 'long-term goal' : 'short-term goal';
@@ -998,6 +1007,7 @@
   const dayBoxes = Array.from(document.querySelectorAll('#t-weekdays input'));
 
   function openTaskDialog(goal, short, task) {
+    if (!guru()) return;                 // Student mode: nothing can be changed
     tctx = { goal, short, task };
     const s = task && task.schedule;
     $('task-heading').textContent = task ? 'Edit task' : 'New task';
@@ -1335,7 +1345,7 @@
       state.fired[key] = true;
       changed = true;
       const body = (mins < at ? 'Starts at ' : 'Was due at ') + s.time + ' · sankalpa, day ' + st.day + ' of ' + s.days;
-      toast({ title: s.title, body, cls: 'cat-' + s.category, action: { label: 'Open', run: () => setMode('sankalpa') } });
+      toast({ title: s.title, body, cls: 'cat-' + s.category, action: { label: 'Open', run: () => { location.hash = 'sankalpa'; } } });
       chime(1);
       notify(s.title, body);
     }
@@ -1395,12 +1405,14 @@
     }));
   }
 
+  function cleanPin(v) { return typeof v === 'string' && /^[a-z0-9]{1,16}$/.test(v) ? v : ''; }
+
   function cleanDone(d) { return d && typeof d === 'object' && !Array.isArray(d) ? d : {}; }
 
   $('import-file').addEventListener('change', async e => {
     const file = e.target.files[0];
     e.target.value = '';
-    if (!file) return;
+    if (!file || !guru()) return;
     let data;
     try {
       data = JSON.parse(await file.text());
@@ -1418,6 +1430,7 @@
       sankalpas: withAreas(areas, () => cleanSankalpas(data.sankalpas)),
       yarn: cleanYarn(data.yarn),
       areas,
+      pin: state.pin,                      // a backup does not change the guru PIN
       owner: state.owner,
     });
     applyAreas(state.areas);
@@ -1459,26 +1472,125 @@
                  on the card: it asks, ticks the day, and the sankalpa carries on.
        kept      every day to the last is ticked; one tangle of the yarn comes loose */
 
-  const MODE_KEY = 'sva.mode';
   const SEEN_KEY = 'sva.yarnSeen';
-  let mode = 'sankalpa';         // what Sva opens in, until you pick the other on this device
-  try { if (localStorage.getItem(MODE_KEY) === 'goals') mode = 'goals'; } catch (e) { /* default mode */ }
 
-  function setMode(m) {
-    mode = m === 'sankalpa' ? 'sankalpa' : 'goals';
-    try { localStorage.setItem(MODE_KEY, mode); } catch (e) { /* just not remembered */ }
-    location.hash = mode === 'sankalpa' ? 'sankalpa' : 'board';
-    applyMode();
+  /* Which of the two things you are looking at: 'sankalpa' or 'goals'. It follows the
+     page, decides which picture shows (lotus / yarn, or the garden), and is remembered
+     so that Sva opens where you left it. */
+  const SECTION_KEY = 'sva.mode';
+  let section = 'sankalpa';
+  try { if (localStorage.getItem(SECTION_KEY) === 'goals') section = 'goals'; } catch (e) { /* default */ }
+
+  function setSection(s) {
+    document.body.classList.toggle('mode-sankalpa', s === 'sankalpa');
+    document.body.classList.toggle('mode-goals', s !== 'sankalpa');
+    if (s === section) return;
+    section = s;
+    try { localStorage.setItem(SECTION_KEY, section); } catch (e) { /* just not remembered */ }
+  }
+
+  /* --- Guru and Student ---------------------------------------------------------------
+     The mode. One login, two ways to use it:
+       Guru      assigns: adds, edits, moves, completes and deletes sankalpas, goals and
+                 tasks, and sets the areas.
+       Student   sees everything that was assigned and can only say whether it was done
+                 (tick, untick, the day circles, the timer). Nothing else can be changed.
+     Both see the pictures and the Progress page.
+
+     Which mode a device is in is remembered on that device. Guru mode can have a PIN
+     (stored with your data, scrambled): a device that was never switched to Guru then
+     opens as Student, and switching to Guru asks for the PIN. It keeps a student from
+     simply flipping the switch; it is not real security, both are the same login. */
+
+  const ROLE_KEY = 'sva.role';
+  let roleSaved = '';
+  try { roleSaved = localStorage.getItem(ROLE_KEY) || ''; } catch (e) { /* decided by the PIN */ }
+
+  function role() { return roleSaved === 'guru' || roleSaved === 'student' ? roleSaved : state.pin ? 'student' : 'guru'; }
+  function guru() { return role() === 'guru'; }
+
+  function pinHash(p) {
+    let x = 2166136261;
+    for (const ch of 'sva-guru:' + p) { x ^= ch.charCodeAt(0); x = Math.imul(x, 16777619); }
+    return (x >>> 0).toString(36);
+  }
+
+  function applyRole() {
+    document.body.classList.toggle('role-student', !guru());
+    for (const b of document.querySelectorAll('#mode button')) b.setAttribute('aria-pressed', b.dataset.role === role() ? 'true' : 'false');
+  }
+
+  function setRole(r) {
+    roleSaved = r;
+    try { localStorage.setItem(ROLE_KEY, r); } catch (e) { /* just not remembered */ }
+    sel = null;
     render();
   }
 
-  function applyMode() {
-    document.body.classList.toggle('mode-sankalpa', mode === 'sankalpa');
-    document.body.classList.toggle('mode-goals', mode !== 'sankalpa');
-    for (const b of document.querySelectorAll('#mode button')) b.setAttribute('aria-pressed', b.dataset.mode === mode ? 'true' : 'false');
+  /* Ask for a PIN or a password. Resolves with what was typed, null if it was closed,
+     or 'forgot' if the "Forgot the PIN" button was pressed. */
+  function askPin(title, note, opts) {
+    return new Promise(done => {
+      const dlg = $('pin-dialog');
+      $('pin-title').textContent = title;
+      $('pin-note').textContent = note;
+      $('pin-input').value = '';
+      $('pin-input').inputMode = opts && opts.password ? 'text' : 'numeric';
+      $('pin-forgot').hidden = !(opts && opts.forgot);
+      const finish = v => {
+        $('pin-form').onsubmit = $('pin-cancel').onclick = $('pin-forgot').onclick = dlg.oncancel = null;
+        dlg.close();
+        done(v);
+      };
+      $('pin-form').onsubmit = e => { e.preventDefault(); finish($('pin-input').value); };
+      $('pin-cancel').onclick = () => finish(null);
+      $('pin-forgot').onclick = () => finish('forgot');
+      dlg.oncancel = e => { e.preventDefault(); finish(null); };
+      dlg.showModal();
+      $('pin-input').focus();
+    });
   }
 
-  for (const b of document.querySelectorAll('#mode button')) b.addEventListener('click', () => setMode(b.dataset.mode));
+  async function wantRole(r) {
+    if (r === role()) return;
+    if (r !== 'guru') { setRole('student'); return; }
+    if (!state.pin) {
+      setRole('guru');
+      toast({ title: 'Guru mode has no PIN yet', body: 'Set one with the PIN button, so that only you can open Guru mode.' });
+      return;
+    }
+    const p = await askPin('Guru PIN', 'Enter the PIN to open Guru mode.', { forgot: signedIn() });
+    if (p == null) return;
+    if (p === 'forgot') {
+      // the account password proves it is you: the PIN is then removed
+      const pw = await askPin('Your account password', 'Enter the password you sign in to Sva with. The guru PIN is then removed and you can set a new one.', { password: true });
+      if (!pw || pw === 'forgot') return;
+      try { await Cloud.signIn(Cloud.user().email, pw); } catch (e) { toast({ title: 'That did not work', body: 'The password is not right, or there is no connection.' }); return; }
+      state.pin = '';
+      save();
+      setRole('guru');
+      toast({ title: 'The guru PIN is removed', body: 'Set a new one with the PIN button.' });
+      return;
+    }
+    if (pinHash(p) !== state.pin) { toast({ title: 'Wrong PIN', body: 'Guru mode stays closed.' }); return; }
+    setRole('guru');
+  }
+
+  for (const b of document.querySelectorAll('#mode button')) b.addEventListener('click', () => wantRole(b.dataset.role));
+
+  $('pin-settings').addEventListener('click', async () => {
+    if (!guru()) return;
+    const p = await askPin(state.pin ? 'Change the guru PIN' : 'Set a guru PIN',
+      'Choose a PIN of 4 or more characters. Switching to Guru mode will ask for it. Leave it empty to have no PIN.');
+    if (p == null || p === 'forgot') return;
+    if (p && p.length < 4) { toast({ title: 'Too short', body: 'The PIN needs 4 characters or more. Nothing was changed.' }); return; }
+    state.pin = p ? pinHash(p) : '';
+    roleSaved = 'guru';
+    try { localStorage.setItem(ROLE_KEY, 'guru'); } catch (e) { /* just not remembered */ }
+    save();
+    render();
+    toast(p ? { title: 'Guru PIN set', body: 'Other devices open in Student mode until the PIN is entered there.' } : { title: 'Guru PIN removed', body: 'Anyone signed in can switch to Guru mode.' });
+  });
 
   function skStatus(s, today) {
     const end = Schedule.addDays(s.start, s.days - 1);
@@ -1597,7 +1709,7 @@
     $('yarn').hidden = !on;
     if (!on) { pictures.lotus.hide(); pictures.yarn.hide(); pictures.garden.hide(); yarnSig = gardenSig = null; return; }
     document.documentElement.style.setProperty('--top-h', $('top').offsetHeight + 'px');
-    if (mode !== 'sankalpa') { syncGarden(); return; }
+    if (section !== 'sankalpa') { syncGarden(); return; }
     pictures.garden.hide();
     gardenSig = null;
     for (const b of document.querySelectorAll('#visual button')) b.setAttribute('aria-pressed', b.dataset.visual === visual ? 'true' : 'false');
@@ -1772,8 +1884,8 @@
         st.state === 'broken' ? h('p', { class: 'hint' }, 'Did it on ' + Schedule.niceDate(st.on) + ' but could not tick it here? Tap that day\'s circle (the red one).') : null,
         h('div', { class: 'sk-btns' },
           st.state === 'active' && s.timer.enabled && h('button', { type: 'button', class: 'small primary', onclick: () => skTimer(s, st) }, 'Open timer'),
-          (st.state === 'kept' || st.state === 'broken') && h('button', { type: 'button', class: 'small', onclick: () => openSkDialog(null, s) }, 'Take it again'),
-          h('button', { type: 'button', class: 'small ghost', onclick: () => openSkDialog(s) }, 'Edit'))));
+          (st.state === 'kept' || st.state === 'broken') && h('button', { type: 'button', class: 'small guru-only', onclick: () => openSkDialog(null, s) }, 'Take it again'),
+          h('button', { type: 'button', class: 'small ghost guru-only', onclick: () => openSkDialog(s) }, 'Edit'))));
   }
 
   /* Which blocks of the Sankalpas page are hidden (Broken, Completed). Remembered on this device only. */
@@ -1809,16 +1921,13 @@
     };
   }
 
-  function renderSkHistory() {
+  /* The sankalpa part of the History page. */
+  function skHistoryBlocks() {
     const { today, kept, retaken } = skRows();
-    const head = h('div', { class: 'page-head' },
-      h('div', null, h('p', { class: 'eyebrow' }, 'What is finished'), h('h1', null, 'History')));
     const block = (title, list) => (list.length ? h('section', { class: 'sk-block' },
       h('h2', null, title, h('span', { class: 'col-count' }, ' ' + list.length)),
       h('ul', { class: 'sks' }, list.map(r => skCard(r, today)))) : null);
-    const empty = kept.length || retaken.length ? null : h('div', { class: 'empty' },
-      h('p', null, 'Nothing here yet. A sankalpa comes here when you complete it, and a broken one comes here once you have taken it again.'));
-    view.replaceChildren(...[head, empty, block('Completed', kept), block('Broken, and taken again', retaken)].filter(Boolean));
+    return [block('Completed sankalpas', kept), block('Sankalpas broken, and taken again', retaken)].filter(Boolean);
   }
 
   function renderSankalpas() {
@@ -1827,10 +1936,10 @@
 
     const head = h('div', { class: 'page-head' },
       h('div', null,
-        h('p', { class: 'eyebrow' }, active.length ? (left ? left + ' still to do today' : 'All done for today') : 'Sankalpa mode'),
+        h('p', { class: 'eyebrow' }, active.length ? (left ? left + ' still to do today' : 'All done for today') : 'Every day, for a set number of days'),
         h('h1', null, 'Sankalpas')),
       h('div', { class: 'head-btns' },
-        h('button', { type: 'button', class: 'primary', onclick: () => openSkDialog(null) }, '+ Sankalpa')));
+        h('button', { type: 'button', class: 'primary guru-only', onclick: () => openSkDialog(null) }, '+ Sankalpa')));
 
     const tile = (value, label) => h('div', { class: 'tile' }, h('b', null, String(value)), h('span', null, label));
     const tiles = h('div', { class: 'tiles three' }, tile(active.length, 'Running'), tile(kept.length, 'Completed'), tile(broken.length + retaken.length, 'Broken'));
@@ -1863,6 +1972,7 @@
   let kctx = null;          // the sankalpa being edited, or null for a new one
 
   function openSkDialog(s, template) {
+    if (!guru()) return;                 // Student mode: nothing can be changed
     kctx = s;
     const src = s || template;
     const today = Schedule.today();
@@ -1973,6 +2083,7 @@
   }
 
   $('area-settings').addEventListener('click', () => {
+    if (!guru()) return;
     areaDraft = CATS.map(c => ({ id: c.id, name: c.name, color: c.color }));
     drawAreaRows();
     $('area-dialog').showModal();
@@ -2005,6 +2116,53 @@
     normalize();
     save();
     $('area-dialog').close();
+    render();
+  });
+
+  /* --- yarn settings */
+
+  const isHex = v => /^#[0-9a-f]{6}$/i.test(v || '');
+  let lotusPicked = '';          // '' = keep using the colour from main.css
+
+  function lotusDefault() {
+    const v = getComputedStyle(document.documentElement).getPropertyValue('--lotus').trim();
+    return isHex(v) ? v : '#f29bb7';
+  }
+
+  $('yarn-settings').addEventListener('click', () => {
+    if (!guru()) return;
+    const y = yarnData();
+    $('y-total').value = y.total;
+    $('y-total').min = Math.max(1, y.freed.length);
+    $('y-now').textContent = y.freed.length + ' of ' + y.total + ' sankalpas completed so far on this picture.';
+    lotusPicked = isHex(state.yarn.lotus) ? state.yarn.lotus : '';
+    $('y-lotus').value = lotusPicked || lotusDefault();
+    $('y-petals').value = state.yarn.petals === 'one' ? 'one' : 'area';
+    $('y-lotus-field').hidden = $('y-petals').value !== 'one';
+    $('yarn-dialog').showModal();
+  });
+
+  $('y-petals').addEventListener('change', () => { $('y-lotus-field').hidden = $('y-petals').value !== 'one'; });
+  $('y-lotus').addEventListener('input', () => { lotusPicked = $('y-lotus').value; });
+  $('y-lotus-reset').addEventListener('click', () => { lotusPicked = ''; $('y-lotus').value = lotusDefault(); });
+
+  $('yarn-form').addEventListener('submit', e => {
+    e.preventDefault();
+    const y = yarnData();
+    state.yarn.total = Math.min(2000, Math.max(1, y.freed.length, parseInt($('y-total').value, 10) || y.total));
+    state.yarn.lotus = lotusPicked;
+    state.yarn.petals = $('y-petals').value === 'one' ? 'one' : '';
+    save();
+    $('yarn-dialog').close();
+    render();
+  });
+
+  $('y-again').addEventListener('click', () => {
+    if (!confirm('Start again from the beginning? Your sankalpas stay; the lotus goes back to no petals and the yarn to fully tangled.')) return;
+    state.yarn.offset = keptList().length;
+    state.yarn.total = Math.min(2000, Math.max(1, parseInt($('y-total').value, 10) || state.yarn.total));
+    save();
+    $('yarn-dialog').close();
     render();
   });
 
@@ -2110,7 +2268,7 @@
       if (!signedIn() || Cloud.user().uid !== uid) return;
       const theirAreas = got ? cleanAreas(got.areas) : null;
       const remote = got && Array.isArray(got.goals)
-        ? withAreas(theirAreas, () => ({ goals: cleanGoals(got.goals), done: cleanDone(got.done), sankalpas: cleanSankalpas(got.sankalpas), yarn: cleanYarn(got.yarn), areas: theirAreas, updated: Number(got.updated) || 0 }))
+        ? withAreas(theirAreas, () => ({ goals: cleanGoals(got.goals), done: cleanDone(got.done), sankalpas: cleanSankalpas(got.sankalpas), yarn: cleanYarn(got.yarn), areas: theirAreas, pin: cleanPin(got.pin), updated: Number(got.updated) || 0 }))
         : null;
       const editing = !!document.querySelector('dialog[open]');     // don't swap data under an open form
       let changed = false;
@@ -2129,6 +2287,7 @@
           state.done = Object.assign({}, state.done, remote.done);
           state.sankalpas = remote.sankalpas.concat(extraS);
           state.areas = remote.areas;
+          state.pin = remote.pin;
           applyAreas(state.areas);
           normalize();
           state.yarn = remote.yarn;
@@ -2149,6 +2308,7 @@
         state.done = remote.done;
         state.sankalpas = remote.sankalpas.concat(extraSankalpas);
         state.areas = remote.areas;
+        state.pin = remote.pin;
         applyAreas(state.areas);
         normalize();
         state.yarn = remote.yarn;
@@ -2167,7 +2327,7 @@
 
       if (state.dirty) {
         const sent = state.updated;
-        await Cloud.push({ goals: state.goals, done: state.done, sankalpas: state.sankalpas, yarn: state.yarn, areas: state.areas, updated: sent });
+        await Cloud.push({ goals: state.goals, done: state.done, sankalpas: state.sankalpas, yarn: state.yarn, areas: state.areas, pin: state.pin, updated: sent });
         if (state.updated === sent) { state.dirty = false; persist(); }
       }
       setSync(state.dirty ? 'Saving…' : 'Saved');
@@ -2250,7 +2410,6 @@
   /* --- go ---------------------------------------------------------------------------- */
 
   window.addEventListener('hashchange', render);
-  applyMode();
   if (locked()) {
     lock();
   } else {

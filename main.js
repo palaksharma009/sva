@@ -27,30 +27,99 @@
   'use strict';
 
   const KEY = 'dot.life.v1';
-  const CATS = [
+  /* The areas. You choose them yourself under "Areas" in the top bar: their names, their
+     colours, how many there are. They are stored with your data as
+       areas: [{ id, name, color }]      color '' = the colour main.css gives that area
+     and CATS is always the current list. */
+  const DEFAULT_AREAS = [
     { id: 'shareerik', name: 'Shareerik' },
     { id: 'adhyaatmik', name: 'Adhyaatmik' },
     { id: 'bauddhik', name: 'Bauddhik' },
   ];
+  const AREA_COLORS = ['#7bd389', '#ff9f5a', '#b78cff', '#4fd1c5', '#ff6b6b', '#c0ca33', '#f06292', '#64b5f6', '#ffd54f'];
+  const RESERVED = ['board', 'progress', 'history', 'about', 'sankalpa'];
+  const MAX_AREAS = 12;
+  let CATS = DEFAULT_AREAS.map(a => ({ id: a.id, name: a.name, color: '' }));
 
-  const cleanAreaNames = names => {
-    const defaults = { shareerik: 'Shareerik', adhyaatmik: 'Adhyaatmik', bauddhik: 'Bauddhik' };
-    const cleanName = (value, fallback) => typeof value === 'string' && value.trim() ? value.trim().slice(0, 40) : fallback;
-    const source = names && typeof names === 'object' ? names : {};
-    return {
-      shareerik: cleanName(source.shareerik, defaults.shareerik),
-      adhyaatmik: cleanName(source.adhyaatmik, defaults.adhyaatmik),
-      bauddhik: cleanName(source.bauddhik, defaults.bauddhik),
-    };
-  };
-
-  function applyAreaNames(names) {
-    const clean = cleanAreaNames(names);
-    for (const c of CATS) c.name = clean[c.id];
-    for (const a of document.querySelectorAll('#nav a[data-route]')) {
-      const c = CATS.find(x => x.id === a.dataset.route);
-      if (c) a.textContent = c.name;
+  function cleanAreas(v) {
+    const cleanName = (value, fallback) => (typeof value === 'string' && value.trim() ? value.trim().slice(0, 40) : fallback);
+    const usual = () => DEFAULT_AREAS.map(a => ({ id: a.id, name: a.name, color: '' }));
+    // how they were stored before you could add and remove them: { shareerik: 'name', ... }
+    if (v && typeof v === 'object' && !Array.isArray(v)) return DEFAULT_AREAS.map(a => ({ id: a.id, name: cleanName(v[a.id], a.name), color: '' }));
+    const out = [];
+    for (const a of Array.isArray(v) ? v : []) {
+      if (!a || typeof a !== 'object' || typeof a.id !== 'string' || !/^[a-z0-9]{1,24}$/.test(a.id)) continue;
+      if (RESERVED.includes(a.id) || out.some(o => o.id === a.id)) continue;
+      const usualOne = DEFAULT_AREAS.find(d => d.id === a.id);
+      const name = cleanName(a.name, usualOne ? usualOne.name : '');
+      if (!name) continue;
+      let color = /^#[0-9a-f]{6}$/i.test(a.color) ? a.color.toLowerCase() : '';
+      if (!color && !usualOne) color = AREA_COLORS[out.length % AREA_COLORS.length];      // only the usual three have a colour in main.css
+      out.push({ id: a.id, name, color });
+      if (out.length >= MAX_AREAS) break;
     }
+    return out.length ? out : usual();
+  }
+
+  /* Make this list the areas of the app: the links in the top bar, the colours, the
+     choices in the forms. */
+  function applyAreas(list) {
+    CATS = list;
+    let css = '';
+    for (const c of CATS) {
+      if (c.color) css += ':root{--' + c.id + ':' + c.color + ';--yarn-' + c.id + ':' + c.color + '}';
+      css += '.cat-' + c.id + ',#nav a[data-route="' + c.id + '"]{--accent:var(--' + c.id + ')}';
+    }
+    let style = document.getElementById('area-style');
+    if (!style) { style = document.createElement('style'); style.id = 'area-style'; document.head.append(style); }
+    style.textContent = css;
+
+    const nav = document.getElementById('nav');
+    for (const a of nav.querySelectorAll('a[data-area]')) a.remove();
+    const before = nav.querySelector('a[data-route="history"]');
+    for (const c of CATS) nav.insertBefore(areaLink(c), before);
+    for (const id of ['g-cat', 't-nature', 'k-cat']) {
+      const sel = document.getElementById(id);
+      const was = sel.value;
+      sel.replaceChildren(...CATS.map(c => h('option', { value: c.id }, c.name)));
+      if (CATS.some(c => c.id === was)) sel.value = was;
+    }
+  }
+
+  /* An area's link in the top bar. A long-term goal can be dropped on it to move it there. */
+  function areaLink(cat) {
+    const a = h('a', { href: '#' + cat.id, 'data-route': cat.id, 'data-area': '' }, cat.name);
+    a.addEventListener('dragover', e => {
+      if (!dragGoal || dragGoal.category === cat.id) return;       // not a goal, or already here
+      e.preventDefault();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+      a.classList.add('drop');
+    });
+    a.addEventListener('dragleave', () => a.classList.remove('drop'));
+    a.addEventListener('drop', e => {
+      if (!dragGoal) return;
+      e.preventDefault();
+      const goal = dragGoal;
+      endDrag();
+      moveGoal(goal, cat);
+    });
+    return a;
+  }
+
+  /* Read data that belongs to another list of areas (the account's, a backup's). */
+  function withAreas(list, fn) {
+    const keep = CATS;
+    CATS = list;
+    try { return fn(); } finally { CATS = keep; }
+  }
+
+  /* After the areas changed: anything in an area that no longer exists moves to the first one. */
+  function normalize() {
+    for (const g of state.goals) {
+      g.category = catId(g.category);
+      for (const s of g.shorts) for (const task of s.tasks) task.nature = natureId(task.nature);
+    }
+    for (const s of state.sankalpas) s.category = catId(s.category);
   }
 
   /* The areas used to be called this. Goals saved under the old names are moved
@@ -58,13 +127,13 @@
   const OLD_CATS = { physical: 'shareerik', spiritual: 'adhyaatmik', intellectual: 'bauddhik', maansik: 'bauddhik' };
   const hasOldCats = goals => goals.some(g => g && Object.prototype.hasOwnProperty.call(OLD_CATS, g.category));
   function catId(c) {
-    if (Object.prototype.hasOwnProperty.call(OLD_CATS, c)) return OLD_CATS[c];
-    return CATS.some(x => x.id === c) ? c : 'shareerik';
+    if (!CATS.some(x => x.id === c) && Object.prototype.hasOwnProperty.call(OLD_CATS, c)) c = OLD_CATS[c];
+    return CATS.some(x => x.id === c) ? c : CATS[0].id;
   }
 
   /* A task's own nature: '' (it follows its goal) or an area, old names carried over. */
   function natureId(n) {
-    if (Object.prototype.hasOwnProperty.call(OLD_CATS, n)) return OLD_CATS[n];
+    if (!CATS.some(x => x.id === n) && Object.prototype.hasOwnProperty.call(OLD_CATS, n)) n = OLD_CATS[n];
     return CATS.some(x => x.id === n) ? n : '';
   }
 
@@ -100,6 +169,8 @@
       const s = JSON.parse(localStorage.getItem(KEY));
       if (s && Array.isArray(s.goals)) {
         const renamed = hasOldCats(s.goals);
+        const areas = cleanAreas(s.areas);
+        CATS = areas;                         // the goals below are read against your own areas
         for (const g of s.goals) {
           if (!g) continue;
           g.category = catId(g.category);
@@ -110,7 +181,7 @@
         return {
           goals: s.goals, done: s.done || {}, fired: s.fired || {},
           sankalpas: cleanSankalpas(s.sankalpas), yarn: cleanYarn(s.yarn),
-          areas: cleanAreaNames(s.areas),
+          areas,
           updated: renamed ? Date.now() : s.updated || 0, owner: s.owner || null, dirty: renamed || !!s.dirty,
         };
       }
@@ -119,10 +190,10 @@
   }
 
   function blank() {
-    return { goals: [], done: {}, fired: {}, sankalpas: [], yarn: { total: 1000, offset: 0, lotus: '', petals: '' }, areas: cleanAreaNames(), updated: 0, owner: null, dirty: false };
+    return { goals: [], done: {}, fired: {}, sankalpas: [], yarn: { total: 1000, offset: 0, lotus: '', petals: '' }, areas: cleanAreas(), updated: 0, owner: null, dirty: false };
   }
 
-  applyAreaNames(state.areas);
+  applyAreas(state.areas);
 
   /* Write to this device only. */
   function persist() {
@@ -415,7 +486,7 @@
   function addExample() {
     const today = Schedule.today();
     state.goals.push({
-      id: uid(), category: 'adhyaatmik', title: 'A calmer mind', target: '',
+      id: uid(), category: catId('adhyaatmik'), title: 'A calmer mind', target: '',
       description: 'Example goal — edit or delete it from the Adhyaatmik page.',
       shorts: [{
         id: uid(), title: 'Breathe every morning for a month', description: '', target: Schedule.addDays(today, 30),
@@ -479,25 +550,6 @@
     save();
     render();
     toast({ title: 'Moved to ' + cat.name, body: goal.title, cls: 'cat-' + cat.id, action: { label: 'Open', run: () => { location.hash = cat.id; } } });
-  }
-
-  for (const a of document.querySelectorAll('#nav a[data-route]')) {
-    const cat = CATS.find(c => c.id === a.dataset.route);
-    if (!cat) continue;
-    a.addEventListener('dragover', e => {
-      if (!dragGoal || dragGoal.category === cat.id) return;       // not a goal, or already here
-      e.preventDefault();
-      if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
-      a.classList.add('drop');
-    });
-    a.addEventListener('dragleave', () => a.classList.remove('drop'));
-    a.addEventListener('drop', e => {
-      if (!dragGoal) return;
-      e.preventDefault();
-      const goal = dragGoal;
-      endDrag();
-      moveGoal(goal, cat);
-    });
   }
 
   function renderCategory(cat) {
@@ -763,7 +815,7 @@
 
     const head = h('div', { class: 'page-head' },
       h('div', null,
-        h('p', { class: 'eyebrow' }, 'All three areas together'),
+        h('p', { class: 'eyebrow' }, 'All areas together'),
         h('h1', null, 'Progress')),
       h('div', { class: 'datenav' }, [[30, '30 days'], [90, '90 days'], [365, '1 year']].map(r =>
         h('button', {
@@ -938,7 +990,6 @@
   });
 
   $('g-cancel').addEventListener('click', () => $('goal-dialog').close());
-  $('g-cat').replaceChildren(...CATS.map(c => h('option', { value: c.id }, c.name)));
 
   /* --- task dialog ------------------------------------------------------------------ */
 
@@ -1078,7 +1129,6 @@
   });
 
   $('t-cancel').addEventListener('click', () => $('task-dialog').close());
-  $('t-nature').replaceChildren(...CATS.map(c => h('option', { value: c.id }, c.name)));
 
   /* --- timer ------------------------------------------------------------------------- */
 
@@ -1360,16 +1410,17 @@
       return;
     }
     if ((state.goals.length || state.sankalpas.length) && !confirm('Replace everything in Sva with the backup?')) return;
-    const goals = cleanGoals(data.goals);
+    const areas = cleanAreas(data.areas);
+    const goals = withAreas(areas, () => cleanGoals(data.goals));
     state = Object.assign(blank(), {
       goals,
       done: cleanDone(data.done),
-      sankalpas: cleanSankalpas(data.sankalpas),
+      sankalpas: withAreas(areas, () => cleanSankalpas(data.sankalpas)),
       yarn: cleanYarn(data.yarn),
-      areas: cleanAreaNames(data.areas),
+      areas,
       owner: state.owner,
     });
-    applyAreaNames(state.areas);
+    applyAreas(state.areas);
     sel = null;
     save();
     render();
@@ -1554,7 +1605,7 @@
 
     const y = yarnData();
     const key = y.total + ':' + y.offset;
-    const sig = visual + ':' + (state.yarn.petals || '') + ':' + (state.yarn.lotus || '') + ':' + key + ':' + y.freed.join(',');
+    const sig = CATS.map(c => c.id + c.color).join() + ':' + visual + ':' + (state.yarn.petals || '') + ':' + (state.yarn.lotus || '') + ':' + key + ':' + y.freed.join(',');
     if (sig !== yarnSig) {
       // how many of these has this device already watched come loose?
       let seen = y.freed.length;
@@ -1899,30 +1950,59 @@
   });
 
   $('k-cancel').addEventListener('click', () => $('sk-dialog').close());
-  $('k-cat').replaceChildren(...CATS.map(c => h('option', { value: c.id }, c.name)));
 
-  /* --- area names dialog ------------------------------------------------------------ */
+  /* --- areas dialog: rename, recolour, add, remove ------------------------------------ */
+
+  let areaDraft = [];
+
+  function areaColor(c) {
+    if (c.color) return c.color;
+    const v = getComputedStyle(document.documentElement).getPropertyValue('--' + c.id).trim();
+    return /^#[0-9a-f]{6}$/i.test(v) ? v : '#888888';
+  }
+
+  function drawAreaRows() {
+    $('area-rows').replaceChildren(...areaDraft.map(c => h('div', { class: 'area-row' },
+      h('input', { type: 'color', value: areaColor(c), 'aria-label': 'Colour of ' + (c.name || 'this area'), oninput: e => { c.color = e.target.value; } }),
+      h('input', { type: 'text', value: c.name, required: true, maxlength: '40', placeholder: 'Name of the area', 'aria-label': 'Name', oninput: e => { c.name = e.target.value; } }),
+      h('button', {
+        type: 'button', class: 'small ghost', disabled: areaDraft.length < 2,
+        onclick: () => { areaDraft = areaDraft.filter(x => x !== c); drawAreaRows(); },
+      }, 'Remove'))));
+    $('area-add').disabled = areaDraft.length >= MAX_AREAS;
+  }
 
   $('area-settings').addEventListener('click', () => {
-    for (const c of CATS) $('area-' + c.id).value = c.name;
+    areaDraft = CATS.map(c => ({ id: c.id, name: c.name, color: c.color }));
+    drawAreaRows();
     $('area-dialog').showModal();
+  });
+
+  $('area-add').addEventListener('click', () => {
+    const used = areaDraft.map(areaColor);
+    areaDraft.push({ id: 'a' + uid(), name: '', color: AREA_COLORS.find(c => !used.includes(c)) || AREA_COLORS[areaDraft.length % AREA_COLORS.length] });
+    drawAreaRows();
+    const names = $('area-rows').querySelectorAll('input[type="text"]');
+    names[names.length - 1].focus();
   });
 
   $('area-cancel').addEventListener('click', () => $('area-dialog').close());
 
-  $('area-reset').addEventListener('click', () => {
-    const defaults = cleanAreaNames();
-    for (const c of CATS) $('area-' + c.id).value = defaults[c.id];
-  });
-
   $('area-form').addEventListener('submit', e => {
     e.preventDefault();
-    state.areas = cleanAreaNames({
-      shareerik: $('area-shareerik').value,
-      adhyaatmik: $('area-adhyaatmik').value,
-      bauddhik: $('area-bauddhik').value,
-    });
-    applyAreaNames(state.areas);
+    const next = cleanAreas(areaDraft);
+    if (next.length !== areaDraft.length) return;                  // a row without a name
+    // what is in an area you removed moves to the first one that is left
+    const gone = CATS.filter(c => !next.some(n => n.id === c.id));
+    const moving = gone.map(c => {
+      const g = state.goals.filter(x => x.category === c.id).length;
+      const s = state.sankalpas.filter(x => x.category === c.id).length;
+      return g + s ? c.name + ' (' + [g && g + (g === 1 ? ' goal' : ' goals'), s && s + (s === 1 ? ' sankalpa' : ' sankalpas')].filter(Boolean).join(', ') + ')' : '';
+    }).filter(Boolean);
+    if (moving.length && !confirm('You are removing ' + moving.join(' and ') + '. What is in there moves to ' + next[0].name + '. Go on?')) return;
+    state.areas = next;
+    applyAreas(state.areas);
+    normalize();
     save();
     $('area-dialog').close();
     render();
@@ -2028,13 +2108,14 @@
     try {
       const got = await Cloud.pull();
       if (!signedIn() || Cloud.user().uid !== uid) return;
+      const theirAreas = got ? cleanAreas(got.areas) : null;
       const remote = got && Array.isArray(got.goals)
-        ? { goals: cleanGoals(got.goals), done: cleanDone(got.done), sankalpas: cleanSankalpas(got.sankalpas), yarn: cleanYarn(got.yarn), areas: cleanAreaNames(got.areas), updated: Number(got.updated) || 0 }
+        ? withAreas(theirAreas, () => ({ goals: cleanGoals(got.goals), done: cleanDone(got.done), sankalpas: cleanSankalpas(got.sankalpas), yarn: cleanYarn(got.yarn), areas: theirAreas, updated: Number(got.updated) || 0 }))
         : null;
       const editing = !!document.querySelector('dialog[open]');     // don't swap data under an open form
       let changed = false;
 
-      if (state.owner && state.owner !== uid) { state = blank(); changed = true; }   // someone else's leftovers
+      if (state.owner && state.owner !== uid) { state = blank(); applyAreas(state.areas); changed = true; }   // someone else's leftovers
 
       if (state.owner !== uid) {
         // First sync on this device: what was already here is added to the account, nothing is dropped.
@@ -2048,7 +2129,8 @@
           state.done = Object.assign({}, state.done, remote.done);
           state.sankalpas = remote.sankalpas.concat(extraS);
           state.areas = remote.areas;
-          applyAreaNames(state.areas);
+          applyAreas(state.areas);
+          normalize();
           state.yarn = remote.yarn;
           state.updated = extra.length || extraS.length ? Date.now() : remote.updated;
           state.dirty = extra.length + extraS.length > 0;
@@ -2067,7 +2149,8 @@
         state.done = remote.done;
         state.sankalpas = remote.sankalpas.concat(extraSankalpas);
         state.areas = remote.areas;
-        applyAreaNames(state.areas);
+        applyAreas(state.areas);
+        normalize();
         state.yarn = remote.yarn;
         state.updated = pending.added || extraSankalpas.length ? Date.now() : remote.updated;
         state.dirty = pending.added || extraSankalpas.length > 0;
@@ -2149,6 +2232,7 @@
     Cloud.signOut();
     try { localStorage.removeItem(KEY); } catch (e) { /* nothing to clear */ }   // leave nothing behind on this device
     state = blank();
+    applyAreas(state.areas);
     sel = null;
     lock();
   }

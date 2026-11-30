@@ -64,7 +64,12 @@ Open `https://palaksharma009.github.io/sva/` and sign in. (Double-clicking
   History undoes it.
   In Sankalpa mode it holds the completed sankalpas and the broken ones you
   have since taken again (a later sankalpa with the same name).
-- **Progress** — a graph of your consistency over time, all three areas
+- **Areas** — the button in the top bar. The areas are yours: change a name or
+  a colour, add an area, or remove one (what is in a removed area moves to the
+  first one in the list). They apply in both modes and are saved with your
+  data. The usual three take their colours from the top of `main.css` until
+  you pick another here.
+- **Progress** — a graph of your consistency over time, all areas
   together: how much of what was on the calendar you ticked off, over the 7 days
   up to each date, today included. Miss a day and the line drops; keep going and
   it climbs back. A task with no date counts on the day you tick it.

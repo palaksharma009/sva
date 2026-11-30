@@ -22,12 +22,10 @@
       <a href="#sankalpa" data-route="sankalpa">Sankalpas</a>
       <a href="#board" data-route="board">Board</a>
       <a href="#progress" data-route="progress">Progress</a>
-      <a href="#shareerik" data-route="shareerik">Shareerik</a>
-      <a href="#adhyaatmik" data-route="adhyaatmik">Adhyaatmik</a>
-      <a href="#bauddhik" data-route="bauddhik">Bauddhik</a>
+      <!-- the links to your areas are put here by main.js (see "Areas") -->
       <a href="#history" data-route="history">History</a>
     </nav>
-    <button id="area-settings" type="button" class="small ghost">Rename areas</button>
+    <button id="area-settings" type="button" class="small ghost">Areas</button>
     <span id="sync-state" aria-live="polite"></span>
     <a class="about-link" href="#about" data-route="about">About</a>
     <button id="signout" type="button" class="small ghost" hidden>Sign out</button>
@@ -83,9 +81,9 @@
         <li><strong>Set a long-term goal.</strong> Where do you want to be in a year or more?</li>
         <li><strong>Add short-term goals inside it.</strong> The nearer milestones on the way there.</li>
         <li><strong>Add tasks to each short-term goal.</strong> The actual things you do. Describe them, put them on the calendar (once or repeating), and switch on a reminder or a timer if the task needs one. A task can be of a different nature than its goal: breathing practice for a running goal is Adhyaatmik work for a Shareerik goal. Set its Nature and it shows up in that column.</li>
-        <li><strong>Open the Board each day.</strong> It shows what is planned in all three areas. Click a task to see its details, open its timer and practise, then tick it off.</li>
+        <li><strong>Open the Board each day.</strong> It shows what is planned in all your areas. Click a task to see its details, open its timer and practise, then tick it off.</li>
         <li><strong>Watch the garden.</strong> Every long-term goal is a flower. Each short-term goal inside it is a petal, and the petal is made of dots: one dot for every task. A dot is filled, in the colour of the task's area, while the task is done: a task with no date once you tick it, a task on the calendar when you ticked it the last time it was due. Miss it and the dot empties until you do it again. Tap a flower to open its goal's page.</li>
-        <li><strong>Look at Progress now and then.</strong> It draws how much of what you planned you actually did, all three areas together. A missed day pulls the line down; a steady week lifts it again.</li>
+        <li><strong>Look at Progress now and then.</strong> It draws how much of what you planned you actually did, all areas together. A missed day pulls the line down; a steady week lifts it again.</li>
       </ol>
       <p>The breathing dot lives on the Adhyaatmik page. Open it any time you want a few calm minutes, or attach it to a task's timer.</p>
 
@@ -147,22 +145,14 @@
     </form>
   </dialog>
 
-  <!-- custom area names -->
+  <!-- your areas: names, colours, add, remove -->
   <dialog id="area-dialog">
     <form id="area-form">
-      <h2>Rename areas</h2>
-      <p class="muted">These names apply in both Goals and Sankalpa modes.</p>
-      <label class="field"><span>First area</span>
-        <input id="area-shareerik" type="text" required maxlength="40">
-      </label>
-      <label class="field"><span>Second area</span>
-        <input id="area-adhyaatmik" type="text" required maxlength="40">
-      </label>
-      <label class="field"><span>Third area</span>
-        <input id="area-bauddhik" type="text" required maxlength="40">
-      </label>
+      <h2>Areas</h2>
+      <p class="muted">The areas your goals and sankalpas belong to, in both modes. Change a name or a colour, add an area, or remove one. What is in an area you remove moves to the first one in the list.</p>
+      <div id="area-rows"></div>
+      <button type="button" id="area-add" class="small add">+ Area</button>
       <div class="dialog-btns">
-        <button type="button" id="area-reset" class="danger">Reset names</button>
         <span class="grow"></span>
         <button type="button" id="area-cancel" class="ghost">Cancel</button>
         <button type="submit" class="primary">Save</button>

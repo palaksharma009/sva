@@ -4,22 +4,22 @@ A personal board for three areas — Shareerik, Adhyaatmik, Bauddhik — with a
 breathing dot built in. Plain files, no build step. You sign in, and your data
 follows you to every device.
 
-## Guru and Student
+## Guru and Shishya
 
 The switch at the top sets the mode. It is one login used in two ways:
 
 - **Guru** assigns: adds, changes, moves, completes and deletes sankalpas,
   goals and tasks (with their days, times, repeats, reminders and timers) and
   sets the areas.
-- **Student** sees everything that was assigned and can only say whether it was
+- **Shishya** (the student) sees everything that was assigned and can only say whether it was
   done: tick, untick, tap a day's circle, open the timer. Nothing else can be
   changed.
 
 Both see the pictures and Progress. The **Guru PIN** button on the About page (Guru mode) sets a PIN
-for Guru mode: a device that was never switched to Guru then opens as Student,
+for Guru mode: a device that was never switched to Guru then opens as Shishya,
 and switching to Guru asks for the PIN. "Forgot the PIN" removes it with your
-account password. Guru and Student are the same account, so the PIN stops a
-student from simply flipping the switch; it is not a second lock on the data.
+account password. Guru and Shishya are the same account, so the PIN stops a
+shishya from simply flipping the switch; it is not a second lock on the data.
 
 ## Sankalpas
 

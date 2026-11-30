@@ -1590,7 +1590,7 @@
     try { localStorage.setItem(ROLE_KEY, 'guru'); } catch (e) { /* just not remembered */ }
     save();
     render();
-    toast(p ? { title: 'Guru PIN set', body: 'Other devices open in Student mode until the PIN is entered there.' } : { title: 'Guru PIN removed', body: 'Anyone signed in can switch to Guru mode.' });
+    toast(p ? { title: 'Guru PIN set', body: 'Other devices open in Shishya mode until the PIN is entered there.' } : { title: 'Guru PIN removed', body: 'Anyone signed in can switch to Guru mode.' });
   }
 
   function skStatus(s, today) {

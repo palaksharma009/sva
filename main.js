@@ -55,11 +55,17 @@
 
   /* The areas used to be called this. Goals saved under the old names are moved
      to the new ones wherever data is read: this device, the account, a backup. */
-  const OLD_CATS = { physical: 'shareerik', spiritual: 'adhyaatmik', intellectual: 'bauddhik' };
+  const OLD_CATS = { physical: 'shareerik', spiritual: 'adhyaatmik', intellectual: 'bauddhik', maansik: 'bauddhik' };
   const hasOldCats = goals => goals.some(g => g && Object.prototype.hasOwnProperty.call(OLD_CATS, g.category));
   function catId(c) {
     if (Object.prototype.hasOwnProperty.call(OLD_CATS, c)) return OLD_CATS[c];
     return CATS.some(x => x.id === c) ? c : 'shareerik';
+  }
+
+  /* A task's own nature: '' (it follows its goal) or an area, old names carried over. */
+  function natureId(n) {
+    if (Object.prototype.hasOwnProperty.call(OLD_CATS, n)) return OLD_CATS[n];
+    return CATS.some(x => x.id === n) ? n : '';
   }
 
   const $ = id => document.getElementById(id);
@@ -94,7 +100,12 @@
       const s = JSON.parse(localStorage.getItem(KEY));
       if (s && Array.isArray(s.goals)) {
         const renamed = hasOldCats(s.goals);
-        for (const g of s.goals) if (g) g.category = catId(g.category);
+        for (const g of s.goals) {
+          if (!g) continue;
+          g.category = catId(g.category);
+          for (const sh of Array.isArray(g.shorts) ? g.shorts : [])
+            for (const t of sh && Array.isArray(sh.tasks) ? sh.tasks : []) if (t) t.nature = natureId(t.nature);
+        }
         // renamed here: stamp it as an edit so the account gets the new names too
         return {
           goals: s.goals, done: s.done || {}, fired: s.fired || {},
@@ -1321,7 +1332,7 @@
         tasks: (Array.isArray(s.tasks) ? s.tasks : []).filter(t => t && typeof t === 'object' && str(t.title)).map(t => ({
           id: str(t.id) || uid(),
           title: str(t.title), description: str(t.description),
-          nature: CATS.some(c => c.id === t.nature) ? t.nature : '',
+          nature: natureId(t.nature),
           schedule: t.schedule && typeof t.schedule === 'object' && /^\d{4}-\d{2}-\d{2}$/.test(t.schedule.start) ? t.schedule : null,
           reminder: { enabled: !!(t.reminder && t.reminder.enabled), before: parseInt(t.reminder && t.reminder.before, 10) || 0 },
           timer: {
@@ -1916,6 +1927,38 @@
     $('area-dialog').close();
     render();
   });
+
+  $('y-cancel').addEventListener('click', () => $('yarn-dialog').close());
+
+  /* Keep only what looks like a sankalpa. load(), the backup import and the sync all go
+     through these two: without them the app starts empty and cannot sync. */
+  function cleanSankalpas(list) {
+    const str = v => (typeof v === 'string' ? v : '');
+    const isDate = v => /^\d{4}-\d{2}-\d{2}$/.test(v);
+    return (Array.isArray(list) ? list : []).filter(s => s && typeof s === 'object' && str(s.title) && isDate(s.start)).map(s => ({
+      id: str(s.id) || uid(),
+      title: str(s.title), description: str(s.description), category: catId(s.category),
+      start: s.start,
+      days: Math.min(3650, Math.max(1, parseInt(s.days, 10) || 1)),
+      time: /^\d{2}:\d{2}$/.test(s.time) ? s.time : '',
+      reminder: { enabled: !!(s.reminder && s.reminder.enabled), before: parseInt(s.reminder && s.reminder.before, 10) || 0 },
+      timer: {
+        enabled: !!(s.timer && s.timer.enabled),
+        minutes: Math.min(600, Math.max(1, parseInt(s.timer && s.timer.minutes, 10) || 15)),
+        dot: !!(s.timer && s.timer.dot),
+      },
+      done: Object.keys(s.done && typeof s.done === 'object' ? s.done : {}).filter(isDate).reduce((o, d) => { o[d] = true; return o; }, {}),
+    }));
+  }
+
+  function cleanYarn(y) {
+    return {
+      total: Math.min(2000, Math.max(1, parseInt(y && y.total, 10) || 1000)),
+      offset: Math.max(0, parseInt(y && y.offset, 10) || 0),
+      lotus: /^#[0-9a-f]{6}$/i.test(y && y.lotus) ? y.lotus : '',
+      petals: y && y.petals === 'one' ? 'one' : '',
+    };
+  }
 
   /* --- account + sync ----------------------------------------------------------------
      One copy of { goals, done } lives in your account. The newest edit wins: every

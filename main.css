@@ -31,14 +31,14 @@
      ticks, progress bars, tags, and (unless changed below) the yarn. */
   --shareerik: #fe218b; /* Shareerik */
   --adhyaatmik: #fed700; /* Adhyaatmik */
-  --maansik: #21b0fe; /* Maansik */
+  --bauddhik: #21b0fe; /* Bauddhik */
 
   /* --- the yarn (Sankalpa mode) ------------------------------------------
      The thread starts out in the area colours above. To give the yarn its
      own colours, replace var(...) with a colour, e.g.  --yarn-shareerik: #ff8a5c; */
   --yarn-shareerik: var(--shareerik); /* Shareerik thread */
   --yarn-adhyaatmik: var(--adhyaatmik); /* Adhyaatmik thread */
-  --yarn-maansik: var(--maansik); /* Maansik thread */
+  --yarn-bauddhik: var(--bauddhik); /* Bauddhik thread */
   --yarn-bg: var(--bg); /* background behind the yarn */
   --yarn-track: rgba(
     138,
@@ -143,8 +143,8 @@ a {
 .cat-adhyaatmik {
   --accent: var(--adhyaatmik);
 }
-.cat-maansik {
-  --accent: var(--maansik);
+.cat-bauddhik {
+  --accent: var(--bauddhik);
 }
 
 /* --- controls ------------------------------------------------------------- */
@@ -1205,12 +1205,12 @@ body.locked #view {
 #nav a[data-route="adhyaatmik"] {
   --accent: var(--adhyaatmik);
 }
-#nav a[data-route="maansik"] {
-  --accent: var(--maansik);
+#nav a[data-route="bauddhik"] {
+  --accent: var(--bauddhik);
 }
 body.dragging-goal #nav a[data-route="shareerik"],
 body.dragging-goal #nav a[data-route="adhyaatmik"],
-body.dragging-goal #nav a[data-route="maansik"] {
+body.dragging-goal #nav a[data-route="bauddhik"] {
   color: var(--text);
   outline: 2px dashed var(--accent);
   outline-offset: -2px;

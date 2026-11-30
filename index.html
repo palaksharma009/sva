@@ -24,9 +24,10 @@
       <a href="#progress" data-route="progress">Progress</a>
       <a href="#shareerik" data-route="shareerik">Shareerik</a>
       <a href="#adhyaatmik" data-route="adhyaatmik">Adhyaatmik</a>
-      <a href="#maansik" data-route="maansik">Maansik</a>
+      <a href="#bauddhik" data-route="bauddhik">Bauddhik</a>
       <a href="#history" data-route="history">History</a>
     </nav>
+    <button id="area-settings" type="button" class="small ghost">Rename areas</button>
     <span id="sync-state" aria-live="polite"></span>
     <a class="about-link" href="#about" data-route="about">About</a>
     <button id="signout" type="button" class="small ghost" hidden>Sign out</button>
@@ -78,7 +79,7 @@
 
       <h2>How to use it</h2>
       <ol>
-        <li><strong>Pick an area</strong> at the top: Shareerik, Adhyaatmik or Maansik.</li>
+        <li><strong>Pick an area</strong> at the top: Shareerik, Adhyaatmik or Bauddhik.</li>
         <li><strong>Set a long-term goal.</strong> Where do you want to be in a year or more?</li>
         <li><strong>Add short-term goals inside it.</strong> The nearer milestones on the way there.</li>
         <li><strong>Add tasks to each short-term goal.</strong> The actual things you do. Describe them, put them on the calendar (once or repeating), and switch on a reminder or a timer if the task needs one. A task can be of a different nature than its goal: breathing practice for a running goal is Adhyaatmik work for a Shareerik goal. Set its Nature and it shows up in that column.</li>
@@ -141,6 +142,29 @@
         <button type="button" id="g-delete" class="danger">Delete</button>
         <span class="grow"></span>
         <button type="button" id="g-cancel" class="ghost">Cancel</button>
+        <button type="submit" class="primary">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- custom area names -->
+  <dialog id="area-dialog">
+    <form id="area-form">
+      <h2>Rename areas</h2>
+      <p class="muted">These names apply in both Goals and Sankalpa modes.</p>
+      <label class="field"><span>First area</span>
+        <input id="area-shareerik" type="text" required maxlength="40">
+      </label>
+      <label class="field"><span>Second area</span>
+        <input id="area-adhyaatmik" type="text" required maxlength="40">
+      </label>
+      <label class="field"><span>Third area</span>
+        <input id="area-bauddhik" type="text" required maxlength="40">
+      </label>
+      <div class="dialog-btns">
+        <button type="button" id="area-reset" class="danger">Reset names</button>
+        <span class="grow"></span>
+        <button type="button" id="area-cancel" class="ghost">Cancel</button>
         <button type="submit" class="primary">Save</button>
       </div>
     </form>

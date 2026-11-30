@@ -62,10 +62,10 @@ Open `https://palaksharma009.github.io/sva/` and sign in. (Double-clicking
 
 - **Board** — what is on for the chosen day, one column per area. Click a task
   to see its details next to the board; tick it when it's done. A column shows
-  what is still to do: the tasks on the calendar for that day and the ones with
-  no date. A ticked task moves into the column's **Done** list underneath, which
-  stays shut until you tap it. The arrow beside an area's name shuts the whole
-  column. Both are remembered on the device.
+  what is still to do on the calendar for that day. Under it are two lists that
+  stay shut until you tap them: **No date**, the tasks not on the calendar that
+  are still to do, and **Done**, whatever is ticked for that day. The arrow beside an area's name shuts the whole
+  column. All of this is remembered on the device.
 - **The garden** — the picture on the goal pages. Every long-term goal still
   running is a flower, each short-term goal in it is a petal, and a petal is
   made of dots: one for every task. A dot is filled, in the colour of the

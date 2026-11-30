@@ -444,7 +444,8 @@
 
   /* What is folded on the Board, remembered on this device only:
        'col:<area>'    that area's column is shut (only its heading and bar show)
-       'done:<area>'   that area's "Done" list is open (it starts shut) */
+       'done:<area>'   that area's "Done" list is open (it starts shut)
+       'nodate:<area>' that area's "No date" list is open (it starts shut) */
   const BOARD_KEY = 'sva.boardFold';
   let boardFold = new Set();
   try { boardFold = new Set(JSON.parse(localStorage.getItem(BOARD_KEY)) || []); } catch (e) { /* start as usual */ }
@@ -456,15 +457,29 @@
     render();
   }
 
-  /* One area on the Board. What is still to do comes first; what is ticked for that day
-     moves into a "Done" list underneath, which stays shut until you open it. */
+  /* One area on the Board. On top: what is on the calendar for that day and still to do.
+     Under it two lists that stay shut until you open them: "No date" (tasks not on the
+     calendar, still to do) and "Done" (whatever is ticked for that day). */
   function column(cat, list) {
     const goals = state.goals.filter(g => g.category === cat.id);
     const shorts = goals.reduce((n, g) => n + g.shorts.length, 0);
     const todo = list.filter(e => !isDone(e.task, boardDate));
     const did = list.filter(e => isDone(e.task, boardDate));
     const shut = boardFold.has('col:' + cat.id);
-    const doneOpen = boardFold.has('done:' + cat.id);
+    const dated = todo.filter(e => e.task.schedule);
+    const loose = todo.filter(e => !e.task.schedule);
+    const datedAll = list.filter(e => e.task.schedule).length;
+    // a list under the column: a heading that opens and shuts it, remembered under `key`
+    const sub = (key, label, items) => {
+      if (!items.length) return null;
+      const open = boardFold.has(key + ':' + cat.id);
+      return h('div', { class: 'col-done' },
+        h('button', {
+          type: 'button', class: 'col-done-head', 'aria-expanded': String(open),
+          onclick: () => toggleBoardFold(key + ':' + cat.id),
+        }, h('span', { class: 'fold-mark' }, open ? '▾' : '▸'), label, h('span', { class: 'col-count' }, ' ' + items.length)),
+        open ? h('ul', { class: 'tasks' }, items.map(e => card(e))) : null);
+    };
 
     return h('section', { class: 'col cat-' + cat.id + (shut ? ' folded' : '') },
       h('div', { class: 'col-head' },
@@ -478,15 +493,11 @@
       h('div', { class: 'bar' }, h('i', { style: 'width:' + (list.length ? Math.round(did.length / list.length * 100) : 0) + '%' })),
       shut ? null : h('p', { class: 'col-sub' },
         goals.length + ' long-term ' + (goals.length === 1 ? 'goal' : 'goals') + ' · ' + shorts + ' short-term'),
-      shut ? null : todo.length
-        ? h('ul', { class: 'tasks' }, todo.map(e => card(e)))
-        : h('p', { class: 'col-empty' }, list.length ? 'All done for this day.' : 'Nothing planned for this day.'),
-      shut || !did.length ? null : h('div', { class: 'col-done' },
-        h('button', {
-          type: 'button', class: 'col-done-head', 'aria-expanded': String(doneOpen),
-          onclick: () => toggleBoardFold('done:' + cat.id),
-        }, h('span', { class: 'fold-mark' }, doneOpen ? '▾' : '▸'), 'Done', h('span', { class: 'col-count' }, ' ' + did.length)),
-        doneOpen ? h('ul', { class: 'tasks' }, did.map(e => card(e))) : null));
+      shut ? null : dated.length
+        ? h('ul', { class: 'tasks' }, dated.map(e => card(e)))
+        : h('p', { class: 'col-empty' }, datedAll ? 'All done for this day.' : 'Nothing planned for this day.'),
+      shut ? null : sub('nodate', 'No date', loose),
+      shut ? null : sub('done', 'Done', did));
   }
 
   function card(e) {

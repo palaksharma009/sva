@@ -604,71 +604,71 @@
           moveShort(d.short, d.from, goal);
         },
       },
-      h('div', { class: 'goal-head' },
-        h('button', {
-          type: 'button', class: 'fold', 'aria-expanded': shut ? 'false' : 'true',
-          'aria-label': (shut ? 'Show ' : 'Hide ') + 'what is inside ' + goal.title,
-          onclick: () => toggleFold(goal),
-        }, shut ? '▸' : '▾'),
-        h('div', { class: 'goal-title', onclick: () => toggleFold(goal) },
-          h('p', { class: 'level' }, 'Long-term goal'),
-          h('h2', null, goal.title),
-          goal.target && h('p', { class: 'target' }, 'Target: ' + Schedule.niceDate(goal.target)),
-          shut
-            ? h('p', { class: 'target' }, shorts.length + (shorts.length === 1 ? ' short-term goal' : ' short-term goals') + ' · ' + nTasks + (nTasks === 1 ? ' task' : ' tasks'))
-            : goal.description && h('p', { class: 'goal-desc' }, goal.description)),
-        h('div', { class: 'head-acts' },
-          h('button', { type: 'button', class: 'small ghost', onclick: () => markComplete(goal, 'Long-term goal') }, 'Mark complete'),
-          h('button', { type: 'button', class: 'small ghost', onclick: () => openGoalDialog({ kind: 'goal', cat, goal }) }, 'Edit'))),
-
-      !shut && shorts.map(short => {
-        const sShut = folded.has(short.id);
-        const tasks = live(short);
-        return h('section', {
-          class: 'short' + (sShut ? ' folded' : ''), draggable: 'true',
-          ondragstart: e => {
-            e.stopPropagation();                    // this is the short-term goal moving, not its parent
-            dragShort = { short, from: goal };
-            e.dataTransfer.effectAllowed = 'move';
-            e.dataTransfer.setData('text/plain', short.title);
-            document.body.classList.add('dragging-short');
-            e.currentTarget.classList.add('dragging');
-            e.currentTarget.closest('.goal').classList.add('drag-home');
-          },
-          ondragend: e => { e.stopPropagation(); endDrag(); },
-        },
-        h('div', { class: 'short-head' },
+        h('div', { class: 'goal-head' },
           h('button', {
-            type: 'button', class: 'fold', 'aria-expanded': sShut ? 'false' : 'true',
-            'aria-label': (sShut ? 'Show ' : 'Hide ') + 'the tasks in ' + short.title,
-            onclick: () => toggleFold(short),
-          }, sShut ? '▸' : '▾'),
-          h('div', { class: 'goal-title', onclick: () => toggleFold(short) },
-            h('p', { class: 'level' }, 'Short-term goal'),
-            h('h3', null, short.title),
-            short.target && h('p', { class: 'target' }, 'Target: ' + Schedule.niceDate(short.target)),
-            sShut
-              ? h('p', { class: 'target' }, tasks.length + (tasks.length === 1 ? ' task' : ' tasks'))
-              : short.description && h('p', { class: 'goal-desc' }, short.description)),
+            type: 'button', class: 'fold', 'aria-expanded': shut ? 'false' : 'true',
+            'aria-label': (shut ? 'Show ' : 'Hide ') + 'what is inside ' + goal.title,
+            onclick: () => toggleFold(goal),
+          }, shut ? '▸' : '▾'),
+          h('div', { class: 'goal-title', onclick: () => toggleFold(goal) },
+            h('p', { class: 'level' }, 'Long-term goal'),
+            h('h2', null, goal.title),
+            goal.target && h('p', { class: 'target' }, 'Target: ' + Schedule.niceDate(goal.target)),
+            shut
+              ? h('p', { class: 'target' }, shorts.length + (shorts.length === 1 ? ' short-term goal' : ' short-term goals') + ' · ' + nTasks + (nTasks === 1 ? ' task' : ' tasks'))
+              : goal.description && h('p', { class: 'goal-desc' }, goal.description)),
           h('div', { class: 'head-acts' },
-            h('button', { type: 'button', class: 'small ghost', onclick: () => markComplete(short, 'Short-term goal') }, 'Mark complete'),
-            h('button', { type: 'button', class: 'small ghost', onclick: () => openGoalDialog({ kind: 'short', cat, goal, short }) }, 'Edit'))),
+            h('button', { type: 'button', class: 'small ghost', onclick: () => markComplete(goal, 'Long-term goal') }, 'Mark complete'),
+            h('button', { type: 'button', class: 'small ghost', onclick: () => openGoalDialog({ kind: 'goal', cat, goal }) }, 'Edit'))),
 
-        !sShut && tasks.length ? h('ul', { class: 'rows' }, tasks.map(task => {
-          // unscheduled tasks are ticked here; scheduled ones are ticked per day on the board
-          const once = !task.schedule;
-          return h('li', { class: 'row-task' + (once && isDone(task, today) ? ' done' : '') },
-            once ? tick(task, today) : null,
-            h('button', { type: 'button', class: 'card-main', onclick: () => openTaskDialog(goal, short, task) },
-              h('div', { class: 'card-title' }, task.title),
-              h('div', { class: 'card-meta' }, Schedule.describe(task.schedule)),
-              badges(task, isGuest({ goal, task }) && catOf(task.nature))));
-        })) : null,
+        !shut && shorts.map(short => {
+          const sShut = folded.has(short.id);
+          const tasks = live(short);
+          return h('section', {
+            class: 'short' + (sShut ? ' folded' : ''), draggable: 'true',
+            ondragstart: e => {
+              e.stopPropagation();                    // this is the short-term goal moving, not its parent
+              dragShort = { short, from: goal };
+              e.dataTransfer.effectAllowed = 'move';
+              e.dataTransfer.setData('text/plain', short.title);
+              document.body.classList.add('dragging-short');
+              e.currentTarget.classList.add('dragging');
+              e.currentTarget.closest('.goal').classList.add('drag-home');
+            },
+            ondragend: e => { e.stopPropagation(); endDrag(); },
+          },
+            h('div', { class: 'short-head' },
+              h('button', {
+                type: 'button', class: 'fold', 'aria-expanded': sShut ? 'false' : 'true',
+                'aria-label': (sShut ? 'Show ' : 'Hide ') + 'the tasks in ' + short.title,
+                onclick: () => toggleFold(short),
+              }, sShut ? '▸' : '▾'),
+              h('div', { class: 'goal-title', onclick: () => toggleFold(short) },
+                h('p', { class: 'level' }, 'Short-term goal'),
+                h('h3', null, short.title),
+                short.target && h('p', { class: 'target' }, 'Target: ' + Schedule.niceDate(short.target)),
+                sShut
+                  ? h('p', { class: 'target' }, tasks.length + (tasks.length === 1 ? ' task' : ' tasks'))
+                  : short.description && h('p', { class: 'goal-desc' }, short.description)),
+              h('div', { class: 'head-acts' },
+                h('button', { type: 'button', class: 'small ghost', onclick: () => markComplete(short, 'Short-term goal') }, 'Mark complete'),
+                h('button', { type: 'button', class: 'small ghost', onclick: () => openGoalDialog({ kind: 'short', cat, goal, short }) }, 'Edit'))),
 
-        !sShut && h('button', { type: 'button', class: 'small add', onclick: () => openTaskDialog(goal, short, null) }, '+ Task'));
-      }),
+            !sShut && tasks.length ? h('ul', { class: 'rows' }, tasks.map(task => {
+              // unscheduled tasks are ticked here; scheduled ones are ticked per day on the board
+              const once = !task.schedule;
+              return h('li', { class: 'row-task' + (once && isDone(task, today) ? ' done' : '') },
+                once ? tick(task, today) : null,
+                h('button', { type: 'button', class: 'card-main', onclick: () => openTaskDialog(goal, short, task) },
+                  h('div', { class: 'card-title' }, task.title),
+                  h('div', { class: 'card-meta' }, Schedule.describe(task.schedule)),
+                  badges(task, isGuest({ goal, task }) && catOf(task.nature))));
+            })) : null,
 
-      !shut && h('button', { type: 'button', class: 'small add', onclick: () => openGoalDialog({ kind: 'short', cat, goal }) }, '+ Short-term goal'));
+            !sShut && h('button', { type: 'button', class: 'small add', onclick: () => openTaskDialog(goal, short, null) }, '+ Task'));
+        }),
+
+        !shut && h('button', { type: 'button', class: 'small add', onclick: () => openGoalDialog({ kind: 'short', cat, goal }) }, '+ Short-term goal'));
     });
 
     const others = guests.length ? h('article', { class: 'goal guests cat-' + cat.id },
@@ -1566,7 +1566,7 @@
 
   let yarnSig = null, gardenSig = null;
   // if a picture's file did not load, the mode still works, just without that picture
-  const noPicture = { show() {}, hide() {}, resize() {}, set() {} };
+  const noPicture = { show() { }, hide() { }, resize() { }, set() { } };
   const pictures = {
     lotus: typeof Lotus === 'object' ? Lotus : noPicture,
     yarn: typeof Yarn === 'object' ? Yarn : noPicture,

@@ -6,7 +6,7 @@
 
    Two things live in this file side by side: sankalpas, and goals (long-term,
    short-term, tasks). Each has its pages and its picture. Who may change them
-   depends on the mode, Guru or Student (search for "Guru and Student").
+   depends on the mode, Guru or Shishya (search for "Guru and Shishya").
 
    Data shape:
      goals: [{ id, category, title, description, target,
@@ -500,7 +500,7 @@
           id: uid(), title: 'Deep breathing', description: 'Sit upright: in for 4, hold, out for 8.',
           schedule: { start: today, time: '07:00', repeat: 'daily', interval: 1, weekdays: [], end: 'until', until: Schedule.addDays(today, 30), count: 10 },
           reminder: { enabled: true, before: 10 },
-          timer: { enabled: true, minutes: 15, dot: false },
+          timer: { enabled: true, minutes: 15 },
         }],
       }],
     });
@@ -1105,7 +1105,6 @@
       timer: {
         enabled: $('t-timer').checked,
         minutes: Math.min(600, Math.max(1, parseInt($('t-minutes').value, 10) || 15)),
-        dot: false,                        // the breathing dot is only on the About page now
       },
     };
 
@@ -1202,7 +1201,7 @@
     $('timer-cat').textContent = '';
     $('timer-title').textContent = 'Breathing dot';
     $('timer-sub').textContent = 'Breathe with it. Its own settings are in the three dots, bottom right.';
-    $('timer').className = 'with-dot dot-only';
+    $('timer').className = 'dot-only';
     $('timer-dot').hidden = false;
     $('timer-dot').src = 'dot.html';
     $('timer').hidden = false;
@@ -1396,7 +1395,6 @@
           timer: {
             enabled: !!(t.timer && t.timer.enabled),
             minutes: Math.min(600, Math.max(1, parseInt(t.timer && t.timer.minutes, 10) || 15)),
-            dot: !!(t.timer && t.timer.dot),
           },
         })),
       })),
@@ -1489,17 +1487,17 @@
     try { localStorage.setItem(SECTION_KEY, section); } catch (e) { /* just not remembered */ }
   }
 
-  /* --- Guru and Student ---------------------------------------------------------------
+  /* --- Guru and Shishya ---------------------------------------------------------------
      The mode. One login, two ways to use it:
        Guru      assigns: adds, edits, moves, completes and deletes sankalpas, goals and
                  tasks, and sets the areas.
-       Student   sees everything that was assigned and can only say whether it was done
+       Shishya   sees everything that was assigned and can only say whether it was done
                  (tick, untick, the day circles, the timer). Nothing else can be changed.
      Both see the pictures and the Progress page.
 
      Which mode a device is in is remembered on that device. Guru Mode can have a PIN
      (stored with your data, scrambled): a device that was never switched to Guru then
-     opens as Student, and switching to Guru asks for the PIN. It keeps a student from
+     opens as Shishya, and switching to Guru asks for the PIN. It keeps a shishya from
      simply flipping the switch; it is not real security, both are the same login. */
 
   const ROLE_KEY = 'sva.role';
@@ -2028,7 +2026,6 @@
       timer: {
         enabled: $('k-timer').checked,
         minutes: Math.min(600, Math.max(1, parseInt($('k-minutes').value, 10) || 15)),
-        dot: false,
       },
     };
     if (kctx) {
@@ -2182,7 +2179,6 @@
       timer: {
         enabled: !!(s.timer && s.timer.enabled),
         minutes: Math.min(600, Math.max(1, parseInt(s.timer && s.timer.minutes, 10) || 15)),
-        dot: !!(s.timer && s.timer.dot),
       },
       done: Object.keys(s.done && typeof s.done === 'object' ? s.done : {}).filter(isDate).reduce((o, d) => { o[d] = true; return o; }, {}),
     }));

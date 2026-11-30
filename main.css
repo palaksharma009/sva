@@ -869,16 +869,6 @@ legend {
   width: 76px;
 }
 
-/* with the dot: clock and controls drop to the bottom so the dot is in the clear */
-#timer.with-dot .timer-bottom {
-  margin: auto auto 22px;
-  background: var(--veil);
-  gap: 10px;
-}
-#timer.with-dot #timer-clock {
-  font-size: 44px;
-  font-weight: 300;
-}
 #timer.finished #timer-clock {
   color: var(--muted);
 }
@@ -1650,7 +1640,7 @@ body.mode-goals #yarn-canvas {
   padding: 2px;
 }
 
-/* --- Student mode: everything that changes what was assigned is put away ---------- */
+/* --- Shishya Mode (role "student" in the code): everything that changes what was assigned is put away ---------- */
 
 body.role-student .guru-only,
 body.role-student #area-settings,
